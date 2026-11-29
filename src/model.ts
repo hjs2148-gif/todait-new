@@ -32,7 +32,9 @@ export interface Exam {
 export interface Diary { id: string; date: string; taskId: string | null; body: string; photoIds: string[]; timestamp: number }
 
 /** 공부 시간 한 덩어리. manual = 직접 넣은 시간 */
-export interface TimeHistory { id: string; taskId: string; date: string; startedAt: number; endedAt: number; manual?: boolean }
+export interface TimeHistory { id: string; taskId: string; date: string; startedAt: number; endedAt: number; manual?: boolean; /** 멈춘 시간이 있었을 때 실제 공부한 초 (없으면 끝 − 시작) */ sec?: number }
+/** 기록 한 번의 공부한 초 */
+export const histSec = (h: TimeHistory) => h.sec ?? (h.endedAt - h.startedAt) / 1000
 
 /** 스톱워치. pausedAt이 있으면 멈춘 상태, pausedMs는 지금까지 멈춰 있던 시간 */
 export interface Timer { taskId: string; date: string; startedAt: number; pausedAt?: number; pausedMs?: number }
@@ -101,6 +103,8 @@ export interface Settings {
   restDays: Record<string, RestWay>
   /** '내일로' 옮긴 쉬는 날: 날짜 → 계획별 옮긴 양 (취소할 때 되돌린다) */
   restMoves: Record<string, Record<string, number>>
+  /** '내일로' 옮길 때 내일 분량: 옮기기 전 직접 정해 둔 값(없었으면 null)과 옮긴 뒤 값. 취소할 때 그대로 되돌린다 */
+  restPrev: Record<string, Record<string, { prev: number | null; set: number }>>
   /** 마지막 백업 시각(ms)과 백업 알림을 띄운 날 */
   lastBackupAt: number | null
   backupRemindedOn: string | null
@@ -185,6 +189,7 @@ export const defaultSettings = (): Settings => ({
   catchupSeenOn: null,
   restDays: {},
   restMoves: {},
+  restPrev: {},
   lastBackupAt: null,
   backupRemindedOn: null,
   weekCardSeen: null,
@@ -254,6 +259,7 @@ export function migrate(raw: unknown): State {
   if (settings.widgets.map((w) => w.id).join(',') === OLD_DEFAULT) settings.widgets = base.settings.widgets
   if (!isObj(settings.restDays)) settings.restDays = {}
   if (!isObj(settings.restMoves)) settings.restMoves = {}
+  if (!isObj(settings.restPrev)) settings.restPrev = {}
   if (!Array.isArray(settings.oldCategories)) settings.oldCategories = []
   if (!isObj(settings.windowOverrides)) settings.windowOverrides = {}
   if (!isObj(settings.suggested)) settings.suggested = {}

@@ -230,3 +230,8 @@
 .wp b { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; line-height: 20px; margin-top: 8px; }
 .wp b em { font-style: normal; font-size: 12px; line-height: 18px; font-weight: 700; padding: 0 6px; border-radius: 6px; color: var(--rib); background: color-mix(in srgb, var(--heat) 14%, var(--sf)); }
 .wp small { display: block; font-size: 12px; line-height: 16px; color: var(--mu); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 종료 화면: 숫자 직접 입력 */
+.step-in { display: inline-flex; align-items: baseline; gap: 2px; }
+.step-in input { width: 4.5em; min-height: 40px; padding: 6px 4px; text-align: center; font-size: 20px; font-weight: 700; background: var(--bg); border-radius: 10px; -moz-appearance: textfield; }
+.step-in input::-webkit-inner-spin-button, .step-in input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.goalfill { align-self: flex-start; margin: 4px 0 2px; height: 34px; font-size: 13px; }

@@ -1,4 +1,5 @@
 // 하루 마무리 (RDayEnd): 밤에 한 장 요약
+import { histSec } from './model.ts'
 import { addDays, fmtDate, fmtDur } from './date.ts'
 import { actions, subjectVar, useStore } from './store.ts'
 import { dayTimeline, secOn } from './stats.ts'
@@ -15,7 +16,7 @@ export function DayEnd({ date, today, onClose, goTomorrow }: { date: string; tod
   const st = streakInfo(s, today, s.settings.streakMinSec)
   const yday = secOn(s, addDays(date, -1))
   const diff = stats.sec - yday
-  const longest = s.histories.filter((h) => h.date === date).reduce((m, h) => Math.max(m, Math.round((h.endedAt - h.startedAt) / 1000)), 0)
+  const longest = s.histories.filter((h) => h.date === date).reduce((m, h) => Math.max(m, Math.round(histSec(h))), 0)
   const subs = subjectSecs(s, date)
   const tl = dayTimeline(s, date)
   const tomorrow = addDays(date, 1)

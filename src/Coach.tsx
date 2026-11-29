@@ -1,6 +1,7 @@
 // 기능 소개 카드(오늘 탭)와 코치 화면. 규칙은 intro.ts·coach.ts, 여기는 화면만 (design/DECISIONS.md 13번).
 import { useState } from 'react'
 import { CatchupSheet } from './Catchup.tsx'
+import { ExamEdit } from './ExamEdit.tsx'
 import { coachRecs, ENERGY_WORD, PHASES, phaseOf, shouldAsk, type CoachFacts, type Rec } from './coach.ts'
 import { addDays, diffDays } from './date.ts'
 import { Icon, type IconName } from './Icon.tsx'
@@ -23,15 +24,16 @@ export function runIntro(s: State, id: IntroId, nav: CoachNav) {
   if (id === 'examPreset') actions.setSettings({ widgets: PRESETS.find((p) => p.id === 'exam')!.slots.map((x) => ({ ...x })), myWidgets: s.settings.widgets })
   else if (id === 'recall') { openProgressView('review'); nav.goProgress() }
   else if (id === 'wrong') actions.setSettings({ widgets: [...s.settings.widgets, { id: 'wrong', size: 's1' }] })
-  else if (id === 'exam') nav.goProgress()
   else if (id === 'catchup') actions.setSettings({ autoSpread: true })
   else if (id === 'widgets') nav.editWidgets()
 }
 
 /** 오늘 탭: 쓸 때가 된 기능 하나를 한 번만 소개 */
 export function IntroCard({ s, today, nav }: { s: State; today: string; nav: CoachNav }) {
+  const [exam, setExam] = useState(false)
   const streak = streakInfo(s, today, s.settings.streakMinSec).count
   const it = pickIntro(s, today, streak)
+  if (exam) return <ExamEdit examId={null} onClose={() => setExam(false)} />
   if (!it) return null
   const only = it.id === 'streak'
   return (
@@ -42,7 +44,7 @@ export function IntroCard({ s, today, nav }: { s: State; today: string; nav: Coa
         <b>{it.head}</b>
         <p>{it.body}</p>
         <div className="in-acts">
-          <button className="chip dark" onClick={() => { setIntro(s, it.id, 'done'); runIntro(s, it.id, nav) }}>{it.act}</button>
+          <button className="chip dark" onClick={() => { setIntro(s, it.id, 'done'); if (it.id === 'exam') setExam(true); else runIntro(s, it.id, nav) }}>{it.act}</button>
           {!only && <button className="chip" onClick={() => setIntro(s, it.id, snoozeValue(today))}>나중에</button>}
           {!only && <button className="chip" onClick={() => setIntro(s, it.id, 'off')}>안 쓸래요</button>}
         </div>
@@ -70,7 +72,8 @@ function factsOf(s: State, today: string) {
   const behindN = s.tasks.filter((t) => behindOf(s, t, today) > 0).length
   const st = streakInfo(s, today, s.settings.streakMinSec)
   const stats = dayStats(s, today, today)
-  const todo = stats.active.filter((i) => i.rate < 1 && i.task.type !== 'check')
+  // '다음 공부' 바와 같은 규칙: 책·인강·시간 공부 중 밀린 것부터
+  const todo = stats.active.filter((i) => i.rate < 1 && (i.task.kind === 'book' || i.task.kind === 'lecture' || i.task.kind === 'time'))
     .sort((a, b) => behindOf(s, b.task, today) - behindOf(s, a.task, today) || a.task.order - b.task.order)
   const tm = dayStats(s, addDays(today, 1), today).active.find((i) => i.task.type !== 'check')
   const cu = catchupItems(s, today)
@@ -101,13 +104,14 @@ export function CoachPage({ s, today, nav, onClose }: { s: State; today: string;
   const [askOpen, setAskOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [feat, setFeat] = useState<string | null>(null)
+  const [examOpen, setExamOpen] = useState(false)
   const pi = PHASES.findIndex(([p]) => p === f.phase)
   const go = (r: Rec) => {
     if (r.kind === 'start') { const t = s.tasks.find((x) => x.id === r.taskId); if (t) startTimer(s, t, today); onClose() }
     else if (r.kind === 'catchup') setSheet(true)
     else if (r.kind === 'review') { openProgressView('review'); nav.goProgress(); onClose() }
     else if (r.kind === 'preset') actions.setSettings({ widgets: PRESETS.find((p) => p.id === r.id)!.slots.map((x) => ({ ...x })), myWidgets: s.settings.widgets })
-    else if (r.kind === 'exam') { nav.goProgress(); onClose() }
+    else if (r.kind === 'exam') setExamOpen(true)
   }
   const actText = (r: Rec) => r.kind === 'start' ? '▶ 시작' : r.kind === 'catchup' ? '나누기' : r.kind === 'review' ? '복습' : r.kind === 'preset' ? '바꾸기' : '넣기'
   const showAsk = f.ask || f.energy !== null || askOpen
@@ -172,6 +176,7 @@ export function CoachPage({ s, today, nav, onClose }: { s: State; today: string;
         </section>
       </div>
       {sheet && <CatchupSheet s={s} items={f.cu} onClose={() => setSheet(false)} />}
+      {examOpen && <ExamEdit examId={null} onClose={() => setExamOpen(false)} />}
     </div>
   )
 }

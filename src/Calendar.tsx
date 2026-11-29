@@ -7,7 +7,7 @@ import { useStore } from './store.ts'
 import { chapterStartsOn, dayGoals, dayRows, datesBetween, secByDaySubject, secOn } from './stats.ts'
 import { hm } from './todayData.ts'
 import { reviewCounts, upcomingReviews } from './progress.ts'
-import { colorOf } from './view.ts'
+import { colorOf, itemsOn } from './view.ts'
 import { subjectVar } from './model.ts'
 
 /** 날짜 아래 막대: 길이 = 목표 달성, 채움 = 그날 과목별 공부 시간 비율. 75% 미만은 연하게 */
@@ -56,7 +56,11 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
   // 복습: 날짜별 단원 수, 앞으로 2주 안에 몰리는 날
   const rv = reviewCounts(s, today, first, last)
   const heavy = s.settings.reviewOn ? upcomingReviews(s, today, 14).find((d) => d.count >= 6) : undefined
-  const rows = dayRows(s, sel, today)
+  // 미래 날짜는 오늘 탭과 같은 계산(앞으로의 계획)으로 보여 준다
+  const rows = sel > today
+    ? itemsOn(s, sel, today).active.map((i) => ({ task: i.task, expect: i.expect, done: 0, sec: 0, checked: false, rate: 0 }))
+    : dayRows(s, sel, today)
+  const selRest = sel in s.settings.restDays
   const selGoals = dayGoals(s, sel, today)
   const shown = rows.filter((r) => r.expect > 0 || r.done > 0 || r.sec > 0 || r.checked)
   const main = shown.slice(0, 5)
@@ -104,10 +108,10 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
         </div>
         <div className="sec-h">
           <h2>{fmtDate(sel)}</h2>
-          <small>{sel <= today ? `${hm(secOn(s, sel))} 공부${selGoals.total ? ` · 목표 ${selGoals.done}/${selGoals.total}` : ''}` : '예정'}{rv[sel] ? ` · 복습 ${rv[sel]}단원${sel > today ? ' 예정' : ''}` : ''}</small>
+          <small>{selRest ? '쉬는 날' : sel <= today ? `${hm(secOn(s, sel))} 공부${selGoals.total ? ` · 목표 ${selGoals.done}/${selGoals.total}` : ''}` : `예정 · 목표 ${shown.length}개`}{rv[sel] ? ` · 복습 ${rv[sel]}단원${sel > today ? ' 예정' : ''}` : ''}</small>
         </div>
         <section className="tcard tight">
-          {main.length === 0 && <p className="empty tight">계획이 없는 날입니다.</p>}
+          {main.length === 0 && <p className="empty tight">{selRest ? '쉬는 날이에요. 이날 몫은 다른 날로 옮겨졌어요.' : '계획이 없는 날이에요.'}</p>}
           {main.map((r) => (
             <button key={r.task.id} className="rv full" disabled={sel > today} onClick={() => setEdit({ date: sel, taskId: r.task.id })}>
               <i className="dot" style={{ background: colorOf(s, r.task) }} />
@@ -119,7 +123,7 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
           {rest.length > 0 && <p className="tc-sub more-line">그 밖에 {rest.length}개 · {rest.map((r) => r.task.name).join(', ')}</p>}
         </section>
         <div className="two-btn">
-          <button className="chip" onClick={() => goTo(sel)}>이 날 오늘 탭에서 보기</button>
+          <button className="chip" onClick={() => goTo(sel)}>{sel > today ? '이 날 분량 바꾸기' : '이 날 오늘 탭에서 보기'}</button>
         </div>
       </div>
     </div>

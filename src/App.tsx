@@ -10,7 +10,7 @@ import { More } from './More.tsx'
 import { Progress } from './Progress.tsx'
 import { Stats } from './Stats.tsx'
 import { Stopwatch } from './Stopwatch.tsx'
-import { refreshForNewDay, useStore } from './store.ts'
+import { flushSave, refreshForNewDay, useSaveFailed, useStore } from './store.ts'
 import { applyTheme } from './theme.ts'
 import { NewPlan } from './NewPlan.tsx'
 import { NewPlanWizard } from './NewPlanWizard.tsx'
@@ -29,6 +29,7 @@ const TABS: [Tab, string, IconName][] = [
 
 export function App() {
   const [tab, setTab] = useState<Tab>('today')
+  const saveFailed = useSaveFailed()
   const [date, setDate] = useState(todayISO())
   const [form, setForm] = useState<{ task: Task | null; one?: TaskKind | true } | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -57,6 +58,7 @@ export function App() {
   const editTask = (task: Task | null) => setForm({ task })
   return (
     <>
+      {saveFailed && <div className="save-bar" role="alert"><span>기기에 저장하지 못했어요. 입력한 내용은 화면에 남아 있어요.</span><button onClick={() => void flushSave()}>다시 저장</button></div>}
       {demoName && <div className="demo-bar" role="status"><span>체험 중 · 실제 기록과 따로 저장돼요</span><button onClick={leaveDemo}>나가기</button></div>}
       {tab === 'today' && <Today nav={{ date, setDate, editTask, writeDiary: (d, taskId) => setDraft({ date: d, taskId }), editWidgets: () => setWidgets(true), goProgress: () => setTab('progress') }} />}
       {tab === 'progress' && <Progress editTask={editTask} />}

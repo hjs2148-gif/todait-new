@@ -9,7 +9,7 @@ import {
   type Chapter, type DayRec, type Grade, type Task,
 } from './logic.ts'
 import {
-  emptyState, migrate, offFor, STATE_VERSION, timerElapsed,
+  emptyState, histSec, migrate, offFor, STATE_VERSION, timerElapsed,
   type CatchupWay, type Category, type Exam, type Diary, type RestWay, type Settings, type State, type TimeHistory,
 } from './model.ts'
 
@@ -98,8 +98,16 @@ export function flushSave() {
   clearTimeout(saveTimer)
   saveTimer = undefined
   if (!loaded) return Promise.resolve()
-  return idb('kv', 'readwrite', (s) => s.put(state, 'state')).catch(() => {})
+  return idb('kv', 'readwrite', (s) => s.put(state, 'state'))
+    .then(() => setSaveFailed(false))
+    .catch(() => setSaveFailed(true))
 }
+// 기기 저장 실패: 화면에 알리고 '다시 저장'을 누를 수 있게 한다. 입력한 내용은 메모리에 그대로 있다
+let saveFailed = false
+const saveListeners = new Set<() => void>()
+const setSaveFailed = (v: boolean) => { if (saveFailed === v) return; saveFailed = v; saveListeners.forEach((l) => l()) }
+export const useSaveFailed = () =>
+  useSyncExternalStore((l) => { saveListeners.add(l); return () => saveListeners.delete(l) }, () => saveFailed)
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushSave() })
   window.addEventListener('pagehide', () => void flushSave())
@@ -193,6 +201,18 @@ export const takeLastStopped = () => {
   return v
 }
 
+/** 재고 있는 타이머를 기록하고 끝낸 상태. 멈춘 시간은 빼고, 실제 공부한 초를 기록에도 남긴다 */
+function stopCore(s: State): State {
+  if (!s.timer) return s
+  const { taskId, date, startedAt } = s.timer
+  const endedAt = Date.now()
+  const sec = Math.round(timerElapsed(s.timer, endedAt))
+  const next = sec > 0 ? patchRec(s, taskId, date, (r) => ({ ...r, sec: r.sec + sec })) : s
+  const id = uid()
+  lastStopped = sec > 0 ? { id, taskId, date, sec } : null
+  return { ...next, timer: null, histories: sec > 0 ? [...s.histories, { id, taskId, date, startedAt, endedAt, ...(endedAt - startedAt > sec * 1000 + 999 ? { sec } : {}) }] : s.histories }
+}
+
 export const actions = {
   saveTask: (task: Task) =>
     setState((s) => syncCompleted({ ...s, tasks: upsert(s.tasks, task) }, task.id, todayISO())),
@@ -272,11 +292,24 @@ export const actions = {
       const tomorrow = addDays(date, 1)
       const restDays = { ...s.settings.restDays }
       const restMoves = { ...s.settings.restMoves }
+      const restPrev = { ...s.settings.restPrev }
       let next: State = s
-      // 이전에 내일로 옮긴 것을 되돌린다
+      // 이전에 내일로 옮긴 것을 되돌린다: 옮긴 양만 빼고, 원래 직접 정해 둔 내일 분량이 있었으면 그 값으로
       if (restDays[date] === 'tomorrow' && restMoves[date]) {
-        for (const id of Object.keys(restMoves[date])) next = patchTask(next, id, (t) => { const custom = { ...t.custom }; delete custom[tomorrow]; return { ...t, custom } })
+        const prev = restPrev[date] ?? {}
+        for (const [id, moved] of Object.entries(restMoves[date])) next = patchTask(next, id, (t) => {
+          const custom = { ...t.custom }
+          const now = custom[tomorrow]
+          const p = prev[id]
+          if (now === undefined) return t
+          // 옮긴 뒤 손대지 않았으면 원래대로(직접 정한 값이 없었으면 지움), 손댔으면 옮긴 양만 뺀다
+          if (p && now === p.set) { if (p.prev === null) delete custom[tomorrow]; else custom[tomorrow] = p.prev }
+          else if (p) custom[tomorrow] = Math.max(0, now - moved)
+          else delete custom[tomorrow]
+          return { ...t, custom }
+        })
         delete restMoves[date]
+        delete restPrev[date]
       }
       // 쉬는 날이 아니었을 때의 그날 몫
       const without = { ...s.settings.restDays }
@@ -286,6 +319,7 @@ export const actions = {
       else restDays[date] = way
       if (way === 'tomorrow') {
         const moves: Record<string, number> = {}
+        const prevs: Record<string, { prev: number | null; set: number }> = {}
         for (const t of next.tasks) {
           if (t.type !== 'amount' || t.archived || t.completed) continue
           const recs = next.recs[t.id] ?? {}
@@ -293,25 +327,18 @@ export const actions = {
           if (was <= 0) continue
           moves[t.id] = was
           const tom = liveExpect(t, recs, tomorrow, offFor(base, t))
+          prevs[t.id] = { prev: t.custom[tomorrow] ?? null, set: tom + was }
           next = patchTask(next, t.id, (x) => ({ ...x, custom: { ...x.custom, [tomorrow]: tom + was } }))
         }
         restMoves[date] = moves
+        restPrev[date] = prevs
       }
-      return { ...next, settings: { ...next.settings, restDays, restMoves } }
+      return { ...next, settings: { ...next.settings, restDays, restMoves, restPrev } }
     }),
   // 공부 시간 기록 (rec.sec는 합계, histories는 목록)
-  startTimer: (taskId: string, date: string) => setState((s) => ({ ...s, timer: { taskId, date, startedAt: Date.now() } })),
-  stopTimer: () =>
-    setState((s) => {
-      if (!s.timer) return s
-      const { taskId, date, startedAt } = s.timer
-      const endedAt = Date.now()
-      const sec = Math.round(timerElapsed(s.timer, endedAt))
-      const next = sec > 0 ? patchRec(s, taskId, date, (r) => ({ ...r, sec: r.sec + sec })) : s
-      const id = uid()
-      lastStopped = sec > 0 ? { id, taskId, date, sec } : null
-      return { ...next, timer: null, histories: sec > 0 ? [...s.histories, { id, taskId, date, startedAt, endedAt }] : s.histories }
-    }),
+  // 이미 재고 있던 타이머가 있으면 먼저 기록하고 끝낸다 (어디서 시작해도 공부한 시간이 사라지지 않게)
+  startTimer: (taskId: string, date: string) => setState((s) => ({ ...stopCore(s), timer: { taskId, date, startedAt: Date.now() } })),
+  stopTimer: () => setState(stopCore),
   /** 재고 있는 시간을 다른 계획으로 (시작 시각은 그대로) */
   switchTimerTask: (taskId: string) => setState((s) => (s.timer ? { ...s, timer: { ...s.timer, taskId } } : s)),
   pauseTimer: () => setState((s) => (s.timer && s.timer.pausedAt === undefined ? { ...s, timer: { ...s.timer, pausedAt: Date.now() } } : s)),
@@ -322,12 +349,12 @@ export const actions = {
       const { pausedAt, ...rest } = t
       return { ...s, timer: { ...rest, pausedMs: (t.pausedMs ?? 0) + (Date.now() - pausedAt) } }
     }),
-  /** 방금 잰 시간을 다른 계획으로 옮긴다 */
-  reassignHistory: (id: string, taskId: string) =>
+  /** 방금 잰 시간을 다른 계획으로 옮긴다. sec는 실제 공부한 초(멈춘 시간 빼고). 없으면 시작~끝 */
+  reassignHistory: (id: string, taskId: string, studied?: number) =>
     setState((s) => {
       const h = s.histories.find((x) => x.id === id)
       if (!h || h.taskId === taskId) return s
-      const sec = Math.round((h.endedAt - h.startedAt) / 1000)
+      const sec = studied ?? h.sec ?? Math.round((h.endedAt - h.startedAt) / 1000)
       const minus = patchRec(s, h.taskId, h.date, (r) => ({ ...r, sec: Math.max(0, r.sec - sec) }))
       return { ...patchRec(minus, taskId, h.date, (r) => ({ ...r, sec: r.sec + sec })), histories: s.histories.map((x) => (x.id === id ? { ...x, taskId } : x)) }
     }),
@@ -341,7 +368,7 @@ export const actions = {
     setState((s) => {
       const h = s.histories.find((x) => x.id === id)
       if (!h) return s
-      const sec = Math.round((h.endedAt - h.startedAt) / 1000)
+      const sec = Math.round(histSec(h))
       return { ...patchRec(s, h.taskId, h.date, (r) => ({ ...r, sec: Math.max(0, r.sec - sec) })), histories: s.histories.filter((x) => x.id !== id) }
     }),
   saveCategory: (c: Category) => setState((s) => ({ ...s, categories: upsert(s.categories, c) })),

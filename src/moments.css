@@ -82,3 +82,6 @@ small.bad { color: var(--bad); }
 .demo-i small { display: block; }
 .demo-i.on b::after { content: ' · 지금'; color: var(--mu); font-weight: 400; }
 .demo-i svg { color: var(--mu); }
+/* 저장 실패 알림: 지금 행동이 필요한 한 곳이라 빨강 */
+.save-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--bad); color: #fff; font-size: 13px; line-height: 18px; }
+.save-bar button { flex: none; height: 32px; padding: 0 12px; border-radius: 8px; background: #fff; color: var(--bad); font-weight: 700; font-size: 13px; }

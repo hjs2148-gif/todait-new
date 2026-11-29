@@ -1,5 +1,6 @@
 // 학습 위젯 (design/gen 의 WG*·WC* 시안): 칸 격자(작게 1×1 · 넓게 2×1 · 크게 2×2), 과목색 틴트 + 주인공 한 장.
 // 좁게 = 질문 하나에 답하는 숫자 하나, 넓게 = 이유 + 다음 행동, 크게 = 그 위에 자세한 내용. 누르면 자세히 시트.
+import { histSec } from './model.ts'
 import { Dur } from './ui.tsx'
 import { useState, type ReactNode } from 'react'
 import { addDays, diffDays } from './date.ts'
@@ -45,7 +46,9 @@ export function ProgressWidget({ s, size, date, today, stats }: { s: State; size
   const pct = items.length ? Math.round((items.reduce((a, i) => a + i.rate, 0) / items.length) * 100) : null
   const doneN = items.filter((i) => i.rate >= 1).length
   const end = date === today && stats.remain > 0 ? clockWord(finishClock(stats.remain)) : null
-  const next = items.find((i) => i.rate < 1)
+  // 다음 공부: 아래 '다음 공부' 바·코치와 같은 규칙 (밀린 것부터, 책·인강·시간 공부)
+  const next = items.filter((i) => (i.task.kind === 'book' || i.task.kind === 'lecture' || i.task.kind === 'time') && i.rate < 1)
+    .sort((a, b) => behindOf(s, b.task, today) - behindOf(s, a.task, today) || a.task.order - b.task.order)[0]
   const plan = date === today ? items.filter((i) => i.rate < 1) : undefined
   const endText = end ? <>이대로면 <b>{end}</b> 끝</> : pct === 100 ? '오늘 다 했어요' : items.length ? '' : '오늘 할 계획이 없어요'
   const rows = (n: number, withV: boolean) => items.slice(0, n).map((i) => (
@@ -69,7 +72,6 @@ export function ProgressWidget({ s, size, date, today, stats }: { s: State; size
             </ul>
           </div>
           <div className="t-goal"><span>공부한 시간 <b><Dur sec={stats.sec} /></b>{stats.target > 0 && <> / <Dur sec={stats.target} /></>}</span><span>목표 <b>{items.length}개 중 {doneN}개</b></span></div>
-          {next && date === today && <button className="t-act" onClick={() => startTimer(s, next.task, today)}>▶ {next.task.name} 이어서</button>}
         </>}
       </Tile>
       {open && (
@@ -93,7 +95,7 @@ export function bySubject(s: State, date: string) {
     const x = m.get(key) ?? { key, name: c?.name ?? '기타', color: t ? colorOf(s, t) : 'var(--s-g)', sec: 0 }
     x.sec += sec; m.set(key, x)
   }
-  for (const h of s.histories) if (h.date === date) add(h.taskId, (h.endedAt - h.startedAt) / 1000)
+  for (const h of s.histories) if (h.date === date) add(h.taskId, histSec(h))
   if (s.timer && s.timer.date === date && s.timer.pausedAt === undefined) add(s.timer.taskId, (Date.now() - s.timer.startedAt) / 1000)
   return [...m.values()].filter((x) => x.sec >= 60).sort((a, b) => b.sec - a.sec)
 }
@@ -117,7 +119,7 @@ function TodayRing({ s, date, stats }: { s: State; date: string; stats: DayStats
 /** 오늘 공부한 때: 6시~24시 줄에 과목색 블록 */
 export function Sessions({ s, date, big, plan, ticks, review = 0 }: { s: State; date: string; big?: boolean; plan?: Item[]; ticks?: boolean; review?: number }) {
   const hs = s.histories.filter((h) => h.date === date)
-  const total = hs.reduce((a, h) => a + (h.endedAt - h.startedAt) / 1000, 0)
+  const total = hs.reduce((a, h) => a + histSec(h), 0)
   const min = (ms: number) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes() }
   const H0 = 6 * 60
   const pos = (m: number) => Math.max(0, Math.min(100, ((m - H0) / (18 * 60)) * 100))

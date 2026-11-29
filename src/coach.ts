@@ -29,7 +29,8 @@ export interface CoachFacts {
   tomorrow: { taskId: string; name: string } | null
   /** 밀린 분량 정리 시트에 나올 계획 수와 대표 이름 */
   catchup: { n: number; first: string } | null
-  review: { n: number; min: number } | null
+  /** n: 떠올릴 단원 수, retry: 다시 풀 문제 수 */
+  review: { n: number; retry?: number; min: number } | null
   preset: { id: PresetId; name: string; why: string } | null
   hasExam: boolean
   dday: number | null
@@ -63,9 +64,9 @@ export function coachRecs(f: CoachFacts): Rec[] {
     out.push({ kind: 'start', taskId: f.tomorrow.taskId, head: `내일 ${f.tomorrow.name} 미리 20분`, sub: '오늘 목표는 다 했어요. 당겨 두면 내일이 가벼워요' })
   }
   if (f.catchup) out.push({ kind: 'catchup', head: `밀린 분량, 남은 날에 나누기`, sub: f.catchup.n > 1 ? `${f.catchup.first} 외 ${f.catchup.n - 1}개` : f.catchup.first })
-  if (f.review && !low) out.push({ kind: 'review', head: `복습 ${f.review.n}단원 · ${f.review.min}분`, sub: '떠올려 보고 잘 · 절반 · 흐릿으로 적어요' })
+  if (f.review && !low) out.push({ kind: 'review', head: `${[f.review.retry ? `다시 풀기 ${f.review.retry}개` : '', f.review.n ? `복습 ${f.review.n}단원` : ''].filter(Boolean).join(' · ')} · ${f.review.min}분`, sub: f.review.retry ? '막혔던 문제를 책을 덮고 다시 풀어 봐요' : '떠올려 보고 잘 · 절반 · 흐릿으로 적어요' })
   if (f.preset) out.push({ kind: 'preset', id: f.preset.id, head: `위젯을 '${f.preset.name}'로`, sub: f.preset.why })
   if (!f.hasExam && !low) out.push({ kind: 'exam', head: '시험 날짜 넣기', sub: '계획마다 시험 전에 끝나는지 알려 줘요' })
-  if (low && f.review) out.push({ kind: 'review', head: `복습은 1단원만`, sub: `${f.review.n}단원 중 하나만 떠올려 봐요` })
+  if (low && f.review) out.push({ kind: 'review', head: f.review.retry ? '다시 풀기 하나만' : '복습은 1단원만', sub: f.review.retry ? `${f.review.retry}개 중 하나만 다시 풀어 봐요` : `${f.review.n}단원 중 하나만 떠올려 봐요` })
   return out.slice(0, 3)
 }

@@ -86,7 +86,7 @@ function factsOf(s: State, today: string) {
     todos: todo.map((i) => ({ taskId: i.task.id, name: i.task.name, left: left(i), remainSec: remainSec(s, i), behind: behindOf(s, i.task, today) })),
     tomorrow: tm ? { taskId: tm.task.id, name: tm.task.name } : null,
     catchup: cu.length ? { n: cu.length, first: cu[0].task.name } : null,
-    review: rv.list.length ? { n: rv.list.length, min: rv.min } : null,
+    review: rv.list.length + rv.retry.list.length ? { n: rv.list.length, retry: rv.retry.list.length, min: rv.allMin } : null,
     preset: sameLayout(s.settings.widgets, preset.slots) ? null : { id: preset.id, name: preset.name, why: rp.why },
   }
   return { exam, dday, phase, pace, behindN, streak: st.count, energy, ask: shouldAsk(daySec(s, yest), last7 / 7, idle), idle, cu, facts }

@@ -4,6 +4,7 @@ import { addDays } from './date.ts'
 import { isPausedOn, type Chapter, type OffFn, type Recs, type Task, type TaskKind } from './logic.ts'
 import { legacyRecalls } from './recall.ts'
 import type { StudyWindows } from './wizard.ts'
+import type { Retry } from './retry.ts'
 
 export const STATE_VERSION = 2
 
@@ -130,6 +131,8 @@ export interface State {
   exams: Exam[]
   diaries: Diary[]
   histories: TimeHistory[]
+  /** 다시 풀기: 며칠 뒤 다시 시도할 문제·답안 (retry.ts) */
+  retries: Retry[]
   settings: Settings
   timer: Timer | null
 }
@@ -202,7 +205,7 @@ export const defaultSettings = (): Settings => ({
 
 export const emptyState = (): State => ({
   version: STATE_VERSION,
-  tasks: [], recs: {}, exams: [], diaries: [], histories: [], timer: null,
+  tasks: [], recs: {}, exams: [], diaries: [], histories: [], retries: [], timer: null,
   categories: [],
   settings: defaultSettings(),
 })
@@ -274,6 +277,7 @@ export function migrate(raw: unknown): State {
     exams,
     diaries: Array.isArray(s.diaries) ? s.diaries : [],
     histories: Array.isArray(s.histories) ? s.histories : [],
+    retries: Array.isArray(s.retries) ? s.retries.filter((r: Retry) => r && typeof r.id === 'string' && typeof r.taskId === 'string').map((r: Retry) => ({ ...r, tries: Array.isArray(r.tries) ? r.tries : [] })) : [],
     settings,
     timer: isObj(s.timer) ? (s.timer as Timer) : null,
   }

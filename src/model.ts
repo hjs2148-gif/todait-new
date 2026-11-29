@@ -88,6 +88,10 @@ export interface Settings {
   myWidgets: WidgetSlot[] | null
   /** 기능 소개: 'done'(봤음) · 'off'(안 쓸래요) · 날짜(그날까지 미룸) */
   intros: Record<string, string>
+  /** 오늘 공부할 힘 (1~5칸, 고른 날) */
+  energy: { date: string; level: number } | null
+  /** 코치를 마지막으로 연 날 (주황 점) */
+  coachSeen: string | null
   todayTab: TodayTab
   /** 밀린 분량 시트를 띄우지 않고 남은 날에 나눈다 */
   autoSpread: boolean
@@ -174,6 +178,8 @@ export const defaultSettings = (): Settings => ({
   widgets: DEFAULT_WIDGETS.map((w) => ({ ...w })),
   myWidgets: null,
   intros: {},
+  energy: null,
+  coachSeen: null,
   todayTab: 'all',
   autoSpread: false,
   catchupSeenOn: null,

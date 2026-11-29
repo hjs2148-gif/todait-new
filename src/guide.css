@@ -51,3 +51,40 @@
 .in-b > b { display: block; font-size: 16px; line-height: 22px; margin-top: 2px; }
 .in-b > p { margin: 4px 0 0; font-size: 13.5px; line-height: 20px; color: var(--mu); }
 .in-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+/* 코치 */
+.coach-b { position: relative; gap: 5px; height: 34px; }
+.coach-b.fresh::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 4px; background: var(--heat); box-shadow: 0 0 0 2px var(--bg); }
+.co .tc-meta { margin-bottom: 0; }
+.co.recs { padding-bottom: 4px; }
+.co-pad { padding: 0 2px; }
+.co-phase { display: flex; gap: 4px; margin-top: 12px; }
+.co-phase span { flex: 1; min-width: 0; text-align: center; font-size: 12px; line-height: 16px; color: var(--mu); padding-top: 9px; position: relative; white-space: nowrap; }
+.co-phase span::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; border-radius: 3px; background: var(--trk); }
+.co-phase span.past::before { background: color-mix(in srgb, var(--ink) 30%, var(--trk)); }
+.co-phase span.on { color: var(--ink); font-weight: 700; }
+.co-phase span.on::before { background: var(--ink); }
+.co-state { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.co-state div { background: var(--bg); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.co-state small { display: block; font-size: 12px; line-height: 16px; color: var(--mu); }
+.co-state b { display: block; font-size: 15px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-lvl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px; }
+.co-lvl button { height: 32px; border-radius: 7px; background: var(--trk); }
+.co-lvl button.f { background: color-mix(in srgb, var(--heat) 45%, var(--trk)); }
+.co-lvl button.cur { background: var(--heat); box-shadow: 0 0 0 2px var(--sf), 0 0 0 3.5px var(--ink); }
+.co-lvl-l { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--mu); }
+.co-lvl-l b { font-size: 13px; color: var(--ink); text-align: center; }
+.co-why { margin: 8px 0 0; font-size: 12px; line-height: 17px; color: var(--mu); }
+.co-askbtn { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 16px; border-radius: 16px; background: var(--sf); font-size: 15px; font-weight: 600; }
+.co-rec { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-top: 1px solid var(--hl); }
+.co-rec.first { margin-top: 6px; border-top: 0; }
+.co-rec .n { width: 26px; height: 26px; border-radius: 13px; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--trk); }
+.co-rec.first .n { background: var(--ink); color: var(--bg); }
+.co-rec .t { flex: 1; min-width: 0; }
+.co-rec .t b { display: block; font-size: 15px; line-height: 21px; }
+.co-rec .t small { display: block; font-size: 12.5px; line-height: 17px; color: var(--mu); }
+.co-rec .chip { height: 34px; font-size: 13px; }
+.co-feat { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.co-feat button { font-size: 13px; line-height: 18px; padding: 6px 11px; border-radius: 15px; background: var(--bg); }
+.co-feat button.new { color: var(--rib); font-weight: 600; background: color-mix(in srgb, var(--heat) 14%, var(--sf)); }
+.co-feat button.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.co-desc { margin: 10px 0 0; font-size: 13.5px; line-height: 20px; }

@@ -1,30 +1,21 @@
 import { Dur } from './ui.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { EndSheet } from './Entry.tsx'
 import { Icon } from './Icon.tsx'
 import { fmtClock, todayISO } from './date.ts'
 import { actions, takeLastStopped, timerElapsed, useStore, type State } from './store.ts'
 import { behindOf, dayStats, hm, targetSec } from './todayData.ts'
-import { colorOf, itemsOn, type Item } from './view.ts'
+import { colorOf, itemsOn } from './view.ts'
+import { nextStudy } from './now.ts'
+export { nextStudy }
 
 type Stopped = { id: string; taskId: string; date: string; sec: number }
 
-/** 지금 하면 좋은 다음 공부: 밀린 것부터, 그다음 계획 순서. 책·인강·시간 계획만 시작할 수 있다 */
-export function nextStudy(s: State, today: string): { item: Item; label: string } | null {
-  const { active } = dayStats(s, today, today)
-  const cand = active
-    .filter((i) => (i.task.kind === 'book' || i.task.kind === 'lecture' || i.task.kind === 'time') && i.rate < 1)
-    .sort((a, b) => behindOf(s, b.task, today) - behindOf(s, a.task, today) || a.task.order - b.task.order)[0]
-  if (!cand) return null
-  const { task, rec, expect } = cand
-  const recs = s.recs[task.id] ?? {}
-  let tail = ''
-  if (task.kind === 'time') tail = `${Math.ceil(Math.max(expect - (rec?.sec ?? 0), 0) / 60)}분 남음`
-  else if (task.kind === 'lecture') tail = `${(task.startPoint ?? 1) + Object.values(recs).reduce((a, r) => a + r.done, 0)}${task.unit || '강'}부터`
-  else if (task.startPoint !== null && task.type === 'amount') tail = `${task.startPoint + Object.values(recs).reduce((a, r) => a + r.done, 0)}${task.unit}부터`
-  else tail = `오늘 ${expect}${task.unit}`
-  return { item: cand, label: `${task.name} · ${tail}` }
-}
+// 오늘 탭 맨 위 '지금 할 한 가지' 카드가 화면에 보이는 동안은 아래 '다음 공부' 바를 숨긴다 (같은 일을 두 번 권하지 않게)
+let nowVis = false
+const nowSubs = new Set<() => void>()
+export const setNowCardVisible = (v: boolean) => { if (nowVis !== v) { nowVis = v; nowSubs.forEach((f) => f()) } }
+const useNowVisible = () => useSyncExternalStore((f) => { nowSubs.add(f); return () => { nowSubs.delete(f) } }, () => nowVis)
 
 /** 하단 탭 위에 떠 있는 줄: 다음 공부 시작 / 스톱워치 미니 바. 스톱워치 전체 화면도 여기서 그린다 */
 export function Stopwatch({ showStart }: { showStart: boolean }) {
@@ -41,6 +32,7 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
   const lastTouch = useRef(Date.now())
   const wake = () => { lastTouch.current = Date.now(); if (dim) setDim(false) }
   const startedAt = timer?.startedAt
+  const nowCard = useNowVisible()
 
   // 새로 시작하면 전체 화면으로 연다
   useEffect(() => { if (startedAt) setOpen(true) }, [startedAt])
@@ -74,7 +66,7 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
 
   if (!timer) {
     // 쉬는 날에는 다음 공부를 권하지 않는다
-    const next = showStart && !(today in s.settings.restDays) ? nextStudy(s, today) : null
+    const next = showStart && !nowCard && !(today in s.settings.restDays) ? nextStudy(s, today) : null
     if (!next) return null
     const color = colorOf(s, next.item.task)
     return (

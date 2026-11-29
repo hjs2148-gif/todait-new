@@ -72,7 +72,7 @@ export function RetryAdd({ d, date, wrong }: { d: ReturnType<typeof useRetryDraf
 }
 
 /** 한 개씩 다시 풀기: 덮고 풀어 본 뒤 세 버튼. 또 막히면 해설 먼저 */
-function RetryRun({ s, list: start, today, onClose }: { s: State; list: DueRetry[]; today: string; onClose: () => void }) {
+export function RetryRun({ s, list: start, today, onClose }: { s: State; list: DueRetry[]; today: string; onClose: () => void }) {
   const [list] = useState(start)
   const [i, setI] = useState(0)
   const [got, setGot] = useState<RetryRes[]>([])

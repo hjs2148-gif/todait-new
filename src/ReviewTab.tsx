@@ -8,6 +8,8 @@ import { gapAfter, GRADE_WORD, ladder, nextDue, partNo, recallsOf, reviewParts, 
 import { actions, type State } from './store.ts'
 import { Sheet } from './ui.tsx'
 import { colorOf } from './view.ts'
+import { RetrySection } from './RetryUI.tsx'
+import { whereText, WHY_WORD } from './retry.ts'
 
 const md = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number(m)}.${Number(d)}` }
 const G3: Grade[] = ['low', 'mid', 'high']
@@ -133,15 +135,19 @@ export function ReviewView({ s, today }: { s: State; today: string }) {
 
   if (!s.settings.reviewOn)
     return (
+      <>
+      <RetrySection s={s} today={today} />
       <section className="tcard">
         <div className="tc-meta"><b className="big16">떠올리기 복습이 꺼져 있어요</b></div>
         <p className="sm mu">끝낸 단원을 잊을 때쯤 다시 떠올려 보게 해 줘요. 켜면 오늘 탭에 복습 한 줄이 생기고, 복습 시간이 하루 계획에 들어가요.</p>
         <button className="chip dark" onClick={() => actions.setSettings({ reviewOn: true })}>켜기</button>
       </section>
+      </>
     )
 
   return (
     <>
+      <RetrySection s={s} today={today} />
       <section className="tcard rv-today">
         <div className="tc-meta"><span className="rv-ic"><Icon name="repeat" size={16} /></span><span>오늘 복습</span></div>
         {tr.list.length ? (
@@ -236,12 +242,15 @@ export function ReviewView({ s, today }: { s: State; today: string }) {
 /** 오늘 탭의 복습 한 줄: 누르면 진도 탭 복습 칸으로 */
 export function ReviewLine({ s, today, go }: { s: State; today: string; go: () => void }) {
   const tr = todayReviews(s, today)
-  if (!tr.list.length) return null
-  const first = tr.list[0]
+  const rt = tr.retry.list
+  if (!tr.list.length && !rt.length) return null
+  const head = [rt.length ? `다시 풀기 ${rt.length}개` : '', tr.list.length ? `복습 ${tr.list.length}단원` : ''].filter(Boolean).join(' · ')
+  const first = rt.length ? `${whereText(rt[0].retry)}${rt[0].lastRes === 'stuck' ? '(막힘)' : `(${WHY_WORD[rt[0].retry.why]})`}` : tr.list[0].chapter.name
+  const n = rt.length + tr.list.length
   return (
     <button className="tcard rv-line" onClick={go}>
-      <span className="rv-ic"><Icon name="repeat" size={16} /></span>
-      <span className="grow"><b className="blk">복습 {tr.list.length}단원 · {tr.min}분</b><small className="blk ell">{first.chapter.name}{tr.list.length > 1 ? ` 외 ${tr.list.length - 1}개` : ''} · 진도 탭에서</small></span>
+      <span className={`rv-ic${rt.length ? ' rt-ic' : ''}`}><Icon name="repeat" size={16} /></span>
+      <span className="grow"><b className="blk">{head} · {tr.allMin}분</b><small className="blk ell">{first}{n > 1 ? ` 외 ${n - 1}개` : ''} · 진도 탭에서</small></span>
       <Icon name="right" size={16} />
     </button>
   )

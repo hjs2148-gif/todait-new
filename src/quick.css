@@ -190,3 +190,34 @@
 .wk-more > div + div { border-top: 1px solid var(--hl); }
 .wk-g { font-size: 13px; color: var(--mu); white-space: nowrap; }
 .wk-g b { color: var(--ink); }
+
+/* 다시 풀기 (16번) */
+.rt-ic { background: color-mix(in srgb, var(--s-y) 16%, var(--sf)); color: var(--s-y); }
+.rt-open { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; margin: 2px 0 12px; border-radius: 14px; border: 1px dashed var(--hl); background: transparent; color: var(--ink); font: inherit; text-align: left; }
+.rt-open b { display: block; font-size: 14px; }
+.rt-open small { display: block; font-size: 12px; color: var(--mu); }
+.rt-open > svg { color: var(--mu); flex: none; }
+.rt-add { display: flex; flex-direction: column; gap: 10px; padding: 12px; margin: 2px 0 12px; border-radius: 14px; background: var(--pg); }
+.rt-h { display: flex; justify-content: space-between; align-items: baseline; }
+.rt-h b { font-size: 14px; }
+.rt-h small { font-size: 12px; color: var(--mu); }
+.rt-row { display: flex; flex-direction: column; gap: 6px; }
+.rt-in { display: flex; align-items: center; gap: 6px; }
+.rt-in input, .rt-note { flex: 1; min-width: 0; height: 40px; font-size: 16px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--sf); }
+.rt-in small { font-size: 13px; color: var(--mu); }
+.rt-x { width: 32px; height: 32px; border-radius: 16px; border: 0; background: var(--chip); color: var(--mu); display: grid; place-items: center; flex: none; }
+.rt-why, .rt-gaps { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-why button, .rt-gaps button { height: 32px; padding: 0 12px; border-radius: 16px; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: 13px; }
+.rt-why button.on, .rt-gaps button.on { background: var(--ink); color: var(--bg); font-weight: 700; }
+.rt-note { flex: none; font-size: 14px; }
+.rt-more { align-self: flex-start; height: 32px; font-size: 13px; }
+.rt-when { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--mu); padding-top: 8px; border-top: 1px solid var(--hl); }
+.rt-when b { color: var(--ink); }
+.rt-stuck { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; margin-bottom: 12px; background: color-mix(in srgb, var(--s-y) 12%, var(--sf)); }
+.rt-stuck b { font-size: 16px; }
+.rt-stuck span { font-size: 14px; line-height: 21px; }
+.rt-stuck small { font-size: 13px; color: var(--mu); }
+.rt-peek { align-self: flex-start; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: 13px; height: 32px; padding: 0 12px; border-radius: 16px; }
+.rt-peek small { color: var(--mu); }
+span.rt-peek.on { height: auto; padding: 8px 12px; border-radius: 10px; line-height: 19px; }
+.rt-drop { display: block; margin: 4px auto 0; font-size: 13px; color: var(--mu); }

@@ -314,7 +314,7 @@ input.switch:disabled { opacity: .4; }
 .plist .prow-w:last-child { border-bottom: 0; }
 .prow-w .prow { border-bottom: 0; }
 .kind-ic { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.prow-name .flag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--chip); font-size: 12px; font-weight: 700; color: var(--ink); margin-left: 6px; vertical-align: 2px; }
+.prow-name .flag, .rv b .flag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--chip); font-size: 12px; font-weight: 700; color: var(--ink); margin-left: 6px; vertical-align: 2px; }
 .prow-w .track { margin-top: 6px; }
 .prow-more { padding: 4px 16px 14px 56px; background: var(--pg); }
 .pm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 10px; }

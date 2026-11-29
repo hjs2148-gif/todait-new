@@ -8,13 +8,14 @@ import { FullPage, Num, Row, WeekPicker } from './ui.tsx'
 import { Icon } from './Icon.tsx'
 
 const KINDS: [TaskKind, string, string][] = [
-  ['book', '책', '책 · 문제집'], ['lecture', '인강', '강의 수로'], ['time', '시간', '매일 몇 분'], ['habit', '습관', '매일 체크'], ['todo', '할 일', '한 번만'],
+  ['book', '책', '책 · 문제집'], ['lecture', '인강', '강의 수로'], ['time', '시간', '매일 몇 분'], ['habit', '습관', '매일 체크'], ['todo', '할 일', '한 번만'], ['practice', '실전', '시간 재고 한 회'],
 ]
 /** 종류 타일 위 작은 그림: 오늘 탭의 진행 그림을 줄인 것 */
 function KindArt({ kind }: { kind: TaskKind }) {
   if (kind === 'book') return <span className="ka">{[1, 1, 1, 0, 0].map((on, i) => <i key={i} className={on ? 'on m' : ''} style={i === 2 ? { boxShadow: '3px 0 0 -1px var(--rib)' } : undefined} />)}</span>
   if (kind === 'lecture') return <span className="ka lec"><b /><span><span /></span></span>
   if (kind === 'time') return <span className="ka">{[1, 1, 1, 0, 0].map((on, i) => <i key={i} className={on ? 'on c wide' : 'wide'} />)}</span>
+  if (kind === 'practice') return <span className="ka">{[1, 1, 1, 1, 0].map((on, i) => <i key={i} className={on ? 'on y wide' : 'wide'} />)}</span>
   if (kind === 'habit') return <span className="ka sq">{[1, 1, 0, 1, 1].map((on, i) => <i key={i} className={on ? 'on e' : ''} />)}</span>
   return <span className="ka"><Icon name="today" size={18} stroke={2} /></span>
 }
@@ -26,7 +27,7 @@ export function NewPlan({ onClose, kind }: { onClose: () => void; kind?: TaskKin
   const today = todayISO()
   const [f, setF] = useState<PlanForm>(() => {
     const base = { ...emptyForm(today), categoryId: s.categories[0]?.id ?? '' }
-    return kind ? { ...base, kind, ...(kind === 'time' || kind === 'habit' ? { endDate: '' } : {}) } : base
+    return kind ? { ...base, kind, ...(kind === 'time' || kind === 'habit' || kind === 'practice' ? { endDate: '' } : {}) } : base
   })
   const [error, setError] = useState('')
   const [pasting, setPasting] = useState(false)
@@ -50,12 +51,13 @@ export function NewPlan({ onClose, kind }: { onClose: () => void; kind?: TaskKin
   const pickKind = (kind: TaskKind) => {
     const patch: Partial<PlanForm> = { kind }
     if (kind === 'book') patch.unit = f.bookMode === 'workbook' ? '문항' : '쪽'
-    if (kind === 'time' || kind === 'habit') patch.endDate = ''
+    if (kind === 'time' || kind === 'habit' || kind === 'practice') patch.endDate = ''
     else if (!f.endDate) patch.endDate = addDays(f.startDate, 29)
     set(patch)
   }
   const pickMode = (bookMode: BookMode) => set({ bookMode, unit: bookMode === 'workbook' ? '문항' : '쪽', from: 1 })
   const repeating = f.kind === 'time' || f.kind === 'habit'
+  const practice = f.kind === 'practice'
 
   return (
     <FullPage title="새 계획" onClose={onClose} cancelLabel="취소">
@@ -107,6 +109,18 @@ export function NewPlan({ onClose, kind }: { onClose: () => void; kind?: TaskKin
         {f.kind === 'time' && (
           <Row label="하루 목표"><span className="two-in"><Num value={f.hours} onChange={(v) => set({ hours: v })} /><span>시간</span><Num value={f.mins} onChange={(v) => set({ mins: v })} /><span>분</span></span></Row>
         )}
+        {practice && (
+          <>
+            <Row label="한 번에"><span className="two-in"><Num value={f.pMin} onChange={(v) => set({ pMin: v })} min={1} placeholder="100" /><span>분</span></span></Row>
+            <Row label="결과">
+              <span className="seg mini" role="radiogroup" aria-label="결과 형식">
+                <button role="radio" aria-checked={f.pResult === 'score'} className={f.pResult === 'score' ? 'on' : ''} onClick={() => set({ pResult: 'score' })}>점수 · 맞은 수</button>
+                <button role="radio" aria-checked={f.pResult === 'essay'} className={f.pResult === 'essay' ? 'on' : ''} onClick={() => set({ pResult: 'essay' })}>답안 완성 · 쟁점</button>
+              </span>
+            </Row>
+            {f.pResult === 'score' && <Row label="문항 수"><Num value={f.pItems} onChange={(v) => set({ pItems: v })} min={1} placeholder="30" /></Row>}
+          </>
+        )}
         {f.kind === 'todo' && <Row label="마감일"><input type="date" value={f.due} min={f.startDate} onChange={(e) => set({ due: e.target.value })} aria-label="마감일" /></Row>}
       </section>
 
@@ -147,9 +161,22 @@ export function NewPlan({ onClose, kind }: { onClose: () => void; kind?: TaskKin
             {f.kind !== 'todo' && <><span>~</span><input type="date" value={f.endDate} min={f.startDate} onChange={(e) => set({ endDate: e.target.value })} aria-label="종료일" /></>}
           </span>
         </Row>
-        {repeating && <Row label="계속하기"><small className="mu">종료일을 비우면 계속해요</small></Row>}
+        {(repeating || practice) && <Row label="계속하기"><small className="mu">종료일을 비우면 계속해요</small></Row>}
         {f.kind !== 'todo' && (
           <>
+            {practice && (
+              <>
+                <Row label="자주">
+                  <span className="seg mini" role="radiogroup" aria-label="요일">
+                    <button role="radio" aria-checked={!f.pFixed} className={!f.pFixed ? 'on' : ''} onClick={() => set({ pFixed: false })}>주 N회</button>
+                    <button role="radio" aria-checked={f.pFixed} className={f.pFixed ? 'on' : ''} onClick={() => set({ pFixed: true, week: f.week.every(Boolean) ? [false, false, false, false, false, false, true] : f.week })}>요일·시각 고정</button>
+                  </span>
+                </Row>
+                {!f.pFixed && <Row label="주 몇 회"><span className="two-in"><Num value={f.pPerWeek} onChange={(v) => set({ pPerWeek: v })} min={1} placeholder="2" /><span>회 · 이번 주 남은 날에 고르게</span></span></Row>}
+                {f.pFixed && <Row label="시각"><input type="time" value={f.pAt} onChange={(e) => set({ pAt: e.target.value })} aria-label="시작 시각" /></Row>}
+                <p className="fnote">못 한 회차는 다음 주로 넘기지 않아요. 모의고사를 한 주에 몰아서 보면 의미가 줄어서요.</p>
+              </>
+            )}
             {repeating && (
               <Row label="반복">
                 <span className="seg mini" role="radiogroup" aria-label="반복">
@@ -158,7 +185,7 @@ export function NewPlan({ onClose, kind }: { onClose: () => void; kind?: TaskKin
                 </span>
               </Row>
             )}
-            {repeating && f.repeat === 'day'
+            {practice && !f.pFixed ? null : repeating && f.repeat === 'day'
               ? <Row label="며칠마다"><Num value={f.every} onChange={(v) => set({ every: v })} min={2} placeholder="3" /></Row>
               : <Row label="요일"><span className="week-in"><WeekPicker value={f.week} onChange={(week) => set({ week })} /></span></Row>}
             {f.kind === 'habit' && (

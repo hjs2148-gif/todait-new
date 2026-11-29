@@ -142,6 +142,8 @@ function build(sc: Scene): State {
       name: '국어 비문학 독해', kind: 'book', bookMode: 'amount', type: 'amount', categoryId: kor,
       startPoint: 1, amount: 180, startDate: at(-24), endDate: at(12),
     }),
+    mk({ name: '수학 모의고사', kind: 'practice', type: 'check', unit: '회', categoryId: math, startDate: at(-28), week: ALL,
+      practice: { min: 100, perWeek: 2, fixed: false, at: null, items: 30, result: 'score' }, retryKind: 'problem' }),
     mk({ name: '물리 개념 정리', kind: 'time', type: 'time', unit: '', perDay: 3600, categoryId: 'c4', startDate: at(-20) }),
     mk({ name: '영단어 50개', kind: 'habit', type: 'daily', unit: '단어', perDay: 50, categoryId: eng, startDate: at(-40), week: ALL, keepOnRest: true }),
     mk({ name: '아침 스트레칭', kind: 'habit', type: 'check', unit: '', categoryId: null, startDate: at(-26), week: ALL }),
@@ -169,7 +171,7 @@ function build(sc: Scene): State {
     if (d === T) {
       if (sc.today === 'full') return 1
       if (sc.today === 'none') return 0
-      return ({ book: 0.6, lecture: 0, time: 0.75, habit: 1, todo: 0 } as const)[t.kind] * (t.bookMode === 'workbook' ? 0 : 1)
+      return ({ book: 0.6, lecture: 0, time: 0.75, habit: 1, todo: 0, practice: 0 } as const)[t.kind] * (t.bookMode === 'workbook' ? 0 : 1)
     }
     if (sc.missYesterday && d === at(-1)) return t.kind === 'habit' ? 1 : t.kind === 'time' ? 0.4 : 0
     const p = rnd(t.id + d)
@@ -192,6 +194,18 @@ function build(sc: Scene): State {
       const recs = (s.recs[t.id] ??= {})
       const e = liveExpect(t, recs, d, offFor(s, t))
       if (e <= 0) continue
+      // 실전 연습: 지난 회차는 한 회씩 결과(점수)를 남긴다. 오늘 것은 아직 안 함
+      if (t.kind === 'practice' && t.practice) {
+        if (isToday) continue
+        const k = s.practices.length
+        const sec = (t.practice.min - 10 + Math.round(rnd('p' + d) * 16)) * 60
+        const score = [68, 72, 70, 76, 74, 80, 78, 84][k % 8]
+        recs[d] = { expect: e, done: 0, sec, checked: true }
+        histories.push({ id: id('h'), taskId: t.id, date: d, startedAt: cursor, endedAt: cursor + sec * 1000 })
+        cursor += sec * 1000 + 15 * 60000
+        s.practices.push({ id: id('pl'), taskId: t.id, date: d, sec, limit: t.practice.min, finish: sec > t.practice.min * 60 ? 'some' : 'all', score, right: Math.round((score / 100) * 30), total: 30 })
+        continue
+      }
       const f = perf(t, d)
       let done = 0, sec = 0, checked = false
       if (t.type === 'time') sec = Math.round((e * f) / 60) * 60

@@ -6,7 +6,10 @@ import type { TocLine } from './toc.ts'
 /** 배분 엔진이 쓰는 방식. 화면의 분류(kind)와 따로 둔다 */
 export type TaskType = 'amount' | 'daily' | 'time' | 'check'
 /** 앱 전체에서 쓰는 계획 분류 5가지: 책(책·문제집) · 인강 · 시간 · 습관 · 할 일 */
-export type TaskKind = 'book' | 'lecture' | 'time' | 'habit' | 'todo'
+export type TaskKind = 'book' | 'lecture' | 'time' | 'habit' | 'todo' | 'practice'
+/** 실전 연습: 한 번에 몇 분, 주 몇 회. fixed면 week의 요일·at 시각에 고정(다른 계획이 그 시간을 피함), 아니면 이번 주 남은 날에 고르게 */
+export interface Practice { min: number; perWeek: number; fixed: boolean; at: number | null; items: number | null; result: 'score' | 'essay' }
+
 /** 책을 나누는 방식: 목차(쪽) · 문제집(문항) · 분량만 */
 export type BookMode = 'toc' | 'workbook' | 'amount'
 /** 이해도 상·중·하 */
@@ -52,6 +55,8 @@ export type OffFn = (date: string) => boolean
 export interface Task {
   /** 목차 없는 책·인강의 떠올리기 구간 (자동으로 나눔, recall.ts syncUnits) */
   units?: Chapter[]
+  /** 실전 연습(kind 'practice')의 설정 (17번) */
+  practice?: Practice
   /** 다시 풀기의 이유·결과 이름: 문제형 / 답안형 (없으면 이름으로 짐작, retry.ts kindOf) */
   retryKind?: 'problem' | 'essay'
   id: string
@@ -206,6 +211,10 @@ export function liveExpect(t: Task, recs: Recs, date: string, off?: OffFn): numb
   if (!inPeriod(t, date)) return 0
   const custom = customOf(t, date, off)
 
+  if (t.kind === 'practice' && t.practice && !t.practice.fixed) {
+    if (custom !== undefined) return custom
+    return practiceOn(t, recs, date)
+  }
   if (t.type !== 'amount') {
     if (custom !== undefined) return custom
     const on = t.repeatEvery ? diffDays(t.startDate, date) % t.repeatEvery === 0 : t.week[dow(date)]
@@ -374,4 +383,19 @@ export function currentChapter(t: Task, recs: Recs): Chapter | null {
   if (!t.chapters?.length || t.startPoint === null) return null
   const pos = t.startPoint + sumDone(recs)
   return t.chapters.find((c) => c.to >= pos) ?? null
+}
+
+/** 요일을 정하지 않은 실전 연습: 이번 주(월~일)에 남은 횟수를 남은 날에 고르게 놓는다.
+ *  못 한 회차는 다음 주로 넘기지 않는다(주가 바뀌면 다시 perWeek부터). 그날 했으면 1 */
+export function practiceOn(t: Task, recs: Recs, date: string): number {
+  if (recs[date]?.checked) return 1
+  const per = t.practice?.perWeek ?? 1
+  const mon = addDays(date, -((dow(date) + 6) % 7))
+  let done = 0
+  for (let d = mon; d < date; d = addDays(d, 1)) if (recs[d]?.checked) done++
+  const need = per - done
+  if (need <= 0) return 0
+  const left = 7 - ((dow(date) + 6) % 7) // 오늘부터 일요일까지 날 수
+  const step = Math.max(1, Math.floor(left / need))
+  return (left - 1) % step === 0 ? 1 : 0
 }

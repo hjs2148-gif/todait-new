@@ -8,13 +8,14 @@ import { todayReviews } from './progress.ts'
 export const KIND_TABS: ['all' | TaskKind, string][] = [
   ['all', '전체'], ['book', '책'], ['lecture', '인강'], ['time', '시간'], ['habit', '습관'], ['todo', '할 일'],
 ]
-export const KIND_NAME: Record<TaskKind, string> = { book: '책', lecture: '인강', time: '시간', habit: '습관', todo: '할 일' }
+export const KIND_NAME: Record<TaskKind, string> = { book: '책', lecture: '인강', time: '시간', habit: '습관', todo: '할 일', practice: '실전' }
 
-const hasTime = (t: Task) => t.kind === 'book' || t.kind === 'lecture' || t.kind === 'time'
+const hasTime = (t: Task) => t.kind === 'book' || t.kind === 'lecture' || t.kind === 'time' || t.kind === 'practice'
 
 /** 그 날 목표를 채우는 데 드는 시간(초). 습관·할 일은 시간으로 치지 않는다 */
 export function targetSec(s: State, { task, expect }: Item): number {
   if (!hasTime(task)) return 0
+  if (task.kind === 'practice') return expect * (task.practice?.min ?? 0) * 60
   return task.kind === 'time' ? expect : expect * secPerUnit(task, s.recs[task.id] ?? {})
 }
 
@@ -22,6 +23,7 @@ export function targetSec(s: State, { task, expect }: Item): number {
 export function remainSec(s: State, { task, rec, expect }: Item): number {
   if (!hasTime(task)) return 0
   if (task.kind === 'time') return Math.max(expect - (rec?.sec ?? 0), 0)
+  if (task.kind === 'practice') return rec?.checked ? 0 : expect * (task.practice?.min ?? 0) * 60
   return Math.max(expect - (rec?.done ?? 0), 0) * secPerUnit(task, s.recs[task.id] ?? {})
 }
 

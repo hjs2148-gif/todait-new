@@ -42,7 +42,7 @@
 .ka i { width: 10px; height: 14px; border-radius: 2px; background: var(--trk); }
 .ka i.wide { width: 12px; height: 10px; }
 .ka.sq i { width: 9px; height: 9px; }
-.ka i.on.m { background: var(--s-m); } .ka i.on.c { background: var(--s-c); } .ka i.on.e { background: var(--s-e); }
+.ka i.on.m { background: var(--s-m); } .ka i.on.c { background: var(--s-c); } .ka i.on.e { background: var(--s-e); } .ka i.on.y { background: var(--s-y); }
 .ka.lec { gap: 6px; } .ka.lec b { width: 12px; height: 12px; border-radius: 6px; background: var(--s-k); } .ka.lec > span { width: 34px; height: 4px; border-radius: 2px; background: var(--trk); overflow: hidden; } .ka.lec > span span { display: block; width: 60%; height: 100%; background: var(--s-k); }
 .fp-q { font-size: 13px; line-height: 18px; color: var(--mu); padding: 6px 4px 0; }
 .seg.mini { padding: 2px; }

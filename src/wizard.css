@@ -40,7 +40,7 @@
 .wz-types small { font-size: 12px; line-height: 16px; margin-top: 4px; }
 .wz-art { height: 40px; display: flex; gap: 3px; align-items: flex-end; }
 .wz-art i { display: block; border-radius: 3px; background: var(--trk); }
-.wz-art i.m { background: var(--s-m); } .wz-art i.c { background: var(--s-c); } .wz-art i.e { background: var(--s-e); }
+.wz-art i.m { background: var(--s-m); } .wz-art i.c { background: var(--s-c); } .wz-art i.e { background: var(--s-e); } .wz-art i.y { background: var(--s-y); }
 .wz-art { align-items: center; }
 .wz-art.grid { display: grid; grid-template-columns: repeat(7, 10px); gap: 3px; height: auto; padding: 4px 0; }
 .wz-art.grid i { width: 10px; height: 10px; }

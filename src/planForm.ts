@@ -29,6 +29,13 @@ export interface PlanForm {
   every: number | null
   keepOnRest: boolean
   due: string
+  /** 실전 연습: 한 번에 몇 분, 문항 수, 주 몇 회, 요일 고정과 시각('10:00'), 결과 형식 */
+  pMin: number | null
+  pItems: number | null
+  pPerWeek: number | null
+  pFixed: boolean
+  pAt: string
+  pResult: 'score' | 'essay'
 }
 
 export const ALL_WEEK = [true, true, true, true, true, true, true]
@@ -37,6 +44,7 @@ export const emptyForm = (today: string): PlanForm => ({
   kind: 'book', bookMode: 'toc', name: '', categoryId: '', examId: '', unit: '쪽', toc: '', from: 1, to: null, total: null,
   lectureCount: null, lectureText: '', startDate: today, endDate: addDays(today, 29), week: ALL_WEEK, split: 'chapter',
   perDay: null, hours: 1, mins: 0, repeat: 'week', every: 2, keepOnRest: false, due: '',
+  pMin: 100, pItems: null, pPerWeek: 2, pFixed: false, pAt: '10:00', pResult: 'score',
 })
 
 /** "수열의 극한 1~28쪽", "1단원 급수 29-52", "Ⅰ 원자의 구조  1~40" 같은 줄을 단원으로 읽는다. 읽지 못한 줄은 bad에 담는다 */
@@ -78,6 +86,21 @@ export function buildTask(f: PlanForm, id: string, order: number, now: number): 
     if (f.endDate && f.endDate < f.startDate) return '종료일이 시작일보다 빠릅니다'
     if (f.repeat === 'week' && !f.week.some(Boolean)) return '공부할 요일을 선택해주세요'
     return { ...common, type: 'time', kind: 'time', unit: '', startPoint: null, amount: 0, perDay: per, endDate: f.endDate || null, repeatEvery: f.repeat === 'day' ? f.every : null }
+  }
+  if (f.kind === 'practice') {
+    const min = f.pMin ?? 0
+    if (min <= 0) return '한 번에 몇 분인지 입력해주세요'
+    if (f.endDate && f.endDate < f.startDate) return '종료일이 시작일보다 빠릅니다'
+    if (f.pFixed && !f.week.some(Boolean)) return '요일을 선택해주세요'
+    const per = f.pFixed ? f.week.filter(Boolean).length : f.pPerWeek ?? 0
+    if (per < 1 || per > 7) return '주 몇 회인지 1~7로 입력해주세요'
+    const m = f.pAt.match(/^(\d{1,2}):(\d{2})$/)
+    const at = f.pFixed && m ? Number(m[1]) * 60 + Number(m[2]) : null
+    return {
+      ...common, type: 'check', kind: 'practice', unit: '회', startPoint: null, amount: 0, perDay: 0, endDate: f.endDate || null,
+      week: f.pFixed ? f.week : ALL_WEEK, retryKind: f.pResult === 'essay' ? 'essay' : 'problem',
+      practice: { min, perWeek: per, fixed: f.pFixed, at, items: f.pResult === 'score' ? f.pItems : null, result: f.pResult },
+    }
   }
   if (f.kind === 'habit') {
     if (f.endDate && f.endDate < f.startDate) return '종료일이 시작일보다 빠릅니다'

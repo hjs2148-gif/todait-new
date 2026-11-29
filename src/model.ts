@@ -5,6 +5,7 @@ import { isPausedOn, type Chapter, type OffFn, type Recs, type Task, type TaskKi
 import { legacyRecalls } from './recall.ts'
 import type { StudyWindows } from './wizard.ts'
 import type { Retry } from './retry.ts'
+import type { PracticeLog } from './practice.ts'
 
 export const STATE_VERSION = 2
 
@@ -133,6 +134,8 @@ export interface State {
   histories: TimeHistory[]
   /** 다시 풀기: 며칠 뒤 다시 시도할 문제·답안 (retry.ts) */
   retries: Retry[]
+  /** 실전 연습 한 회씩의 결과 (practice.ts) */
+  practices: PracticeLog[]
   settings: Settings
   timer: Timer | null
 }
@@ -205,7 +208,7 @@ export const defaultSettings = (): Settings => ({
 
 export const emptyState = (): State => ({
   version: STATE_VERSION,
-  tasks: [], recs: {}, exams: [], diaries: [], histories: [], retries: [], timer: null,
+  tasks: [], recs: {}, exams: [], diaries: [], histories: [], retries: [], practices: [], timer: null,
   categories: [],
   settings: defaultSettings(),
 })
@@ -278,6 +281,7 @@ export function migrate(raw: unknown): State {
     diaries: Array.isArray(s.diaries) ? s.diaries : [],
     histories: Array.isArray(s.histories) ? s.histories : [],
     retries: Array.isArray(s.retries) ? s.retries.filter((r: Retry) => r && typeof r.id === 'string' && typeof r.taskId === 'string').map((r: Retry) => ({ ...r, tries: Array.isArray(r.tries) ? r.tries : [] })) : [],
+    practices: Array.isArray(s.practices) ? s.practices.filter((l: PracticeLog) => l && typeof l.id === 'string' && typeof l.taskId === 'string') : [],
     settings,
     timer: isObj(s.timer) ? (s.timer as Timer) : null,
   }

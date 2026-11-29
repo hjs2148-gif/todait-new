@@ -233,3 +233,25 @@ span.rt-peek.on { height: auto; padding: 8px 12px; border-radius: 10px; line-hei
 .rt-hot > svg { color: var(--mu); flex: none; }
 .rt-whys { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding-top: 8px; border-top: 1px solid var(--hl); }
 .rt-whys small { color: var(--mu); font-size: 13px; text-align: right; }
+
+/* 실전 연습 (17번) */
+.sw-clock.over, .clk.over { color: var(--s-y); }
+.pr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 12px; font-size: 14px; }
+.pr-row small, .pr-score small { color: var(--mu); font-size: 13px; }
+.pr-score { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-bottom: 8px; }
+.pr-score label { display: flex; flex-direction: column; gap: 4px; background: var(--pg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.pr-score input { width: 100%; min-width: 0; }
+.pr-score .two-in { display: flex; align-items: center; gap: 6px; }
+.pr-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 12px; }
+.pr-seg button { min-height: 44px; padding: 4px 6px; border-radius: 12px; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: 13px; line-height: 17px; }
+.pr-seg button.on { background: var(--ink); color: var(--bg); font-weight: 700; }
+.pr-cmp { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.pr-cmp .chip { height: 30px; font-size: 12px; }
+.pr-need { display: block; text-align: center; margin-top: 6px; font-size: 13px; }
+.pr-stat { display: flex; flex-direction: column; gap: 10px; }
+.pr-spark { width: 100%; height: 64px; display: block; }
+.pr-spark text { font-size: 11px; fill: var(--mu); }
+.pr-spark text.on { fill: var(--ink); font-weight: 700; }
+.pr-w { font-size: 17px !important; }
+.pr-tip { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 20px; background: color-mix(in srgb, var(--s-y) 12%, var(--sf)); }
+.pr-tip b { font-size: 13px; }

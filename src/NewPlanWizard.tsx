@@ -91,7 +91,7 @@ export function NewPlanWizard({ onClose, onForm, onOpen }: { onClose: () => void
       setSub(null)
     }}>이대로 넣기</button>
   } else if (step === 1) {
-    body = <TypeCards pick={(k) => { setKind(k === 'amount' ? 'amount' : (k as Simple)); go(2) }} />
+    body = <TypeCards pick={(k) => { if (k === 'practice') return onForm('practice'); setKind(k === 'amount' ? 'amount' : (k as Simple)); go(2) }} />
     foot = <button className="wz-link" onClick={() => onForm()}>한 화면에서 한 번에 입력하기<Icon name="right" size={16} /></button>
   } else if (kind !== 'amount' && step < 7) {
     const sum = kind === 'todo' ? 4 : 6
@@ -161,10 +161,12 @@ const Q = ({ q, sub }: { q: string; sub?: string }) => <div className="wz-q"><h2
 const TYPES: ['amount' | TaskKind, string, string, string][] = [
   ['amount', '분량', '끝낼 범위가 있어요', '책 · 문제집 · 인강'], ['time', '시간', '매일 시간을 채워요', '자습 2시간'],
   ['habit', '습관', '꾸준히 반복해요', '영단어 50개 · 스트레칭'], ['todo', '할 일', '한 번 하면 끝나요', '수행평가 제출'],
+  ['practice', '실전 연습', '시간 재고 한 회', '모의고사 · 사례 답안'],
 ]
 function TypeArt({ k }: { k: string }) {
   if (k === 'amount') return <span className="wz-art">{[1, 1, 1, 1, 1, 0, 0, 0].map((on, i) => <i key={i} className={on ? 'm' : ''} style={{ width: 13, height: 20, ...(i === 4 ? { boxShadow: '4px 0 0 -1px var(--rib)' } : {}) }} />)}</span>
   if (k === 'time') return <span className="wz-art">{[1, 1, 1, 1, 0, 0].map((on, i) => <i key={i} className={on ? 'c' : ''} style={{ width: 20, height: 14, borderRadius: 4 }} />)}</span>
+  if (k === 'practice') return <span className="wz-art">{[1, 1, 1, 1, 1, 0].map((on, i) => <i key={i} className={on ? 'y' : ''} style={{ width: 20, height: 14, borderRadius: 4 }} />)}</span>
   if (k === 'habit') return <span className="wz-art grid">{'111011011111101111011'.split('').map((on, i) => <i key={i} className={on === '1' ? 'e' : ''} />)}</span>
   return <span className="wz-art col">{[1, 0].map((on) => <span key={on}><b className={on ? 'on' : ''}>{on ? <Icon name="check" size={11} stroke={3.4} /> : null}</b><i style={{ width: on ? 44 : 58, height: 6 }} /></span>)}</span>
 }

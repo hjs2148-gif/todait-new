@@ -20,6 +20,7 @@ import { endedExam, ExamWrap } from './ExamWrap.tsx'
 import { ExamEdit } from './ExamEdit.tsx'
 import { ReviewLine } from './ReviewTab.tsx'
 import { openProgressView } from './Progress.tsx'
+import { IntroCard } from './Coach.tsx'
 
 export interface Nav {
   date: string
@@ -421,6 +422,7 @@ export function Today({ nav }: { nav: Nav }) {
         )}
         {date === today && <BackupCard s={s} today={today} />}
         {date === today && <GuideSlot s={s} today={today} />}
+        {date === today && !isRest && <IntroCard s={s} today={today} nav={{ goProgress: nav.goProgress, editWidgets: nav.editWidgets }} />}
         {date === today && dow(today) === 1 && s.settings.weekCardSeen !== today && !isRest && <NewWeekCard s={s} today={today} goProgress={nav.goProgress} />}
         {allDone && !isRest && <DoneDayCard s={s} today={today} stats={stats} openDayEnd={() => setDayEnd(true)} tomorrow={() => setDate(addDays(today, 1))} />}
         {!isRest && <Widgets s={s} date={date} today={today} stats={stats} />}

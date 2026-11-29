@@ -86,6 +86,8 @@ export interface Settings {
   widgets: WidgetSlot[]
   /** 프리셋으로 바꾸기 전 배치 (되돌리기용). 없으면 null */
   myWidgets: WidgetSlot[] | null
+  /** 기능 소개: 'done'(봤음) · 'off'(안 쓸래요) · 날짜(그날까지 미룸) */
+  intros: Record<string, string>
   todayTab: TodayTab
   /** 밀린 분량 시트를 띄우지 않고 남은 날에 나눈다 */
   autoSpread: boolean
@@ -171,6 +173,7 @@ export const defaultSettings = (): Settings => ({
   reviewCapMin: 30,
   widgets: DEFAULT_WIDGETS.map((w) => ({ ...w })),
   myWidgets: null,
+  intros: {},
   todayTab: 'all',
   autoSpread: false,
   catchupSeenOn: null,

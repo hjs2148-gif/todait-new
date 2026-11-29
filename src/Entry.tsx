@@ -38,7 +38,43 @@ export function Cells({ from, to, pos, color, onPick }: { from: number; to: numb
 }
 
 /** 오늘 한 분량 입력. 목차 계획은 쪽 번호로, 그 밖에는 한 양으로 센다 */
-export function EntrySheet({ s, item, date, onClose, onFinish }: { s: State; item: Item; date: string; onClose: () => void; onFinish?: (taskId: string, chapterId: string) => void }) {
+/** 걸린 시간(분)을 '직접 넣음' 공부 시간으로. 오늘이면 지금 끝난 것으로, 지난 날이면 낮 12시에 시작한 것으로 */
+export function addManualTime(taskId: string, date: string, mins: number, today = todayISO()) {
+  if (!(mins > 0)) return
+  const endedAt = date === today ? Date.now() : new Date(`${date.replace(/-/g, '/')} 12:00:00`).getTime() + mins * 60000
+  actions.addHistory({ taskId, date, startedAt: endedAt - mins * 60000, endedAt, manual: true })
+}
+
+/** 걸린 시간 고르기: 15분·30분·1시간 또는 직접(분). 비워 두면 시간 없이 기록 */
+function TimePick({ mins, onChange, need }: { mins: number | null; onChange: (m: number | null) => void; need?: boolean }) {
+  const [own, setOwn] = useState(false)
+  return (
+    <div className="entry-time">
+      <div className="entry-q">걸린 시간{need ? '' : <small> (선택)</small>}</div>
+      <div className="chips">
+        {[15, 30, 60].map((m) => <button key={m} type="button" className={!own && mins === m ? 'on' : ''} aria-pressed={!own && mins === m} onClick={() => { setOwn(false); onChange(mins === m && !own ? null : m) }}>{m === 60 ? '1시간' : `${m}분`}</button>)}
+        <button type="button" className={own ? 'on' : ''} aria-pressed={own} onClick={() => { setOwn(!own); if (own) onChange(null) }}>직접</button>
+        {own && <label className="own-min"><input className="mini" type="number" inputMode="numeric" min={1} max={600} autoFocus value={mins ?? ''} onChange={(e) => { const n = Math.floor(Number(e.target.value)); onChange(n > 0 ? Math.min(n, 600) : null) }} aria-label="걸린 시간(분)" />분</label>}
+      </div>
+    </div>
+  )
+}
+
+/** 고를 수 있는 계획이 여럿이면 이름 옆에 '바꾸기' */
+function PickTask({ s, items, cur, onPick }: { s: State; items: Item[]; cur: string; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false)
+  if (items.length < 2) return null
+  return (
+    <div className="pick-task">
+      <button type="button" className="chip" aria-expanded={open} onClick={() => setOpen(!open)}>계획 바꾸기</button>
+      {open && <div className="pick-list" role="listbox" aria-label="계획">
+        {items.map((i) => <button key={i.task.id} type="button" role="option" aria-selected={i.task.id === cur} className={i.task.id === cur ? 'on' : ''} onClick={() => { onPick(i.task.id); setOpen(false) }}><i className="dot" style={{ background: colorOf(s, i.task) }} /><span className="ell">{i.task.name}</span></button>)}
+      </div>}
+    </div>
+  )
+}
+
+export function EntrySheet({ s, item, date, onClose, onFinish, pick, onPick }: { s: State; item: Item; date: string; onClose: () => void; onFinish?: (taskId: string, chapterId: string) => void; pick?: Item[]; onPick?: (id: string) => void }) {
   const { task, expect } = item
   const recs = s.recs[task.id] ?? {}
   const before = sumDone(recs, date)
@@ -50,6 +86,8 @@ export function EntrySheet({ s, item, date, onClose, onFinish }: { s: State; ite
   const [note, setNote] = useState(item.rec?.note ?? '')
   const [right, setRight] = useState(item.rec?.right ?? 0)
   const [wrong, setWrong] = useState(item.rec?.wrong ?? 0)
+  const [mins, setMins] = useState<number | null>(null)
+  const isTime = task.type === 'time'
   const v = Math.min(done, room)
   const pos = base + v
   const color = colorOf(s, task)
@@ -65,8 +103,10 @@ export function EntrySheet({ s, item, date, onClose, onFinish }: { s: State; ite
   const showCells = hasPos && expect > 0 && expect <= 14
 
   const save = () => {
-    actions.setDone(task.id, date, v)
-    actions.setNote(task.id, date, note)
+    if (!isTime) actions.setDone(task.id, date, v)
+    if (mins) addManualTime(task.id, date, mins)
+    // 이미 적어 둔 메모는 비워 둬도 지우지 않는다 (스톱워치 기록 시트와 같은 규칙)
+    if (note.trim() || !item.rec?.note) actions.setNote(task.id, date, note.trim())
     if (isWork) actions.setScore(task.id, date, right, wrong)
     onClose()
     if (finishing) onFinish?.(task.id, finishing.id)
@@ -75,7 +115,14 @@ export function EntrySheet({ s, item, date, onClose, onFinish }: { s: State; ite
   const chapterNo = curChapter ? task.chapters!.indexOf(curChapter) + 1 : 0
 
   return (
-    <Sheet title={task.name} dot={color} label={`${task.name} 분량 입력`} onClose={onClose}>
+    <Sheet title={task.name} dot={color} label={`${task.name} ${pick ? '한 것 기록하기' : '분량 입력'}`} onClose={onClose}>
+      {pick && onPick && <PickTask s={s} items={pick} cur={task.id} onPick={onPick} />}
+      {isTime ? (<>
+        <div className="entry-sub">오늘 목표 {hm(expect)} · 지금까지 {hm(item.rec?.sec ?? 0)}</div>
+        <TimePick mins={mins} onChange={setMins} need />
+        <div className="entry-rows"><label className="note"><Icon name="pencil" size={18} /><input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="헷갈린 것이나 다음에 할 것 한 줄" aria-label="메모" /></label></div>
+        <button className="primary" disabled={!mins} onClick={save}>기록하기</button>
+      </>) : (<>
       <div className="entry-sub">{curChapter ? `${chapterNo}단원 ${curChapter.name} · ` : ''}오늘 {hasPos ? `${startFrom}~${goalTo}${task.unit}` : `${expect}${unit}`}</div>
       <div className="entry-q">어디까지 했나요?</div>
       <Stepper label={hasPos ? '쪽' : unit} value={hasPos ? pos : v} unit={task.unit || unit} min={hasPos ? base : 0} max={hasPos ? base + room : room} onChange={(n) => set(n)} />
@@ -85,8 +132,9 @@ export function EntrySheet({ s, item, date, onClose, onFinish }: { s: State; ite
         <button type="button" onClick={() => set(hasPos ? goalTo : expect)}>{hasPos ? `${goalTo}${task.unit}까지 · 오늘 목표` : '오늘 목표만큼'}</button>
         {chapterEnd !== undefined && chapterEnd > goalTo && <button type="button" onClick={() => set(chapterEnd)}>{chapterEnd}{task.unit} · {curChapter?.name} 끝</button>}
       </div>
+      <TimePick mins={mins} onChange={setMins} />
+      {(item.rec?.sec ?? 0) > 0 && <p className="entry-left sm">이 날 공부 시간 {hm(item.rec?.sec ?? 0)}{mins ? ` → ${hm((item.rec?.sec ?? 0) + mins * 60)}` : ''}</p>}
       <div className="entry-rows">
-        <div><span>공부한 시간</span><b>{hm(item.rec?.sec ?? 0)}</b><small>스톱워치</small></div>
         {isWork && (
           <div><span>맞은 · 틀린 수</span>
             <input aria-label="맞은 수" className="mini" type="number" inputMode="numeric" min={0} value={right} onChange={(e) => setRight(Math.max(0, Number(e.target.value) || 0))} />
@@ -96,7 +144,8 @@ export function EntrySheet({ s, item, date, onClose, onFinish }: { s: State; ite
         {curChapter && <div><span>{chapterNo}단원 이해도</span><small>단원을 끝내면</small><span className="grades off" aria-hidden="true"><i>상</i><i>중</i><i>하</i></span></div>}
         <label className="note"><Icon name="pencil" size={18} /><input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="헷갈린 것이나 다음에 할 것 한 줄" aria-label="메모" /></label>
       </div>
-      <button className="primary" onClick={save}>저장</button>
+      <button className="primary" onClick={save}>{pick ? '기록하기' : '저장'}</button>
+      </>)}
     </Sheet>
   )
 }

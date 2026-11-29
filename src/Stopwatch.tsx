@@ -80,7 +80,7 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
     return (
       <div className="dock" role="region" aria-label="다음 공부">
         <span className="dock-bar" style={{ background: color }} />
-        <span className="dock-t"><small>다음 공부</small><b>{next.label}</b></span>
+        <span className="dock-t"><small>다음 공부{behindOf(s, next.item.task, today) > 0 ? ' · 밀린 것부터' : ''}</small><b>{next.label}</b></span>
         <button className="go" onClick={() => actions.startTimer(next.item.task.id, today)}><Icon name="play" size={16} />시작</button>
       </div>
     )

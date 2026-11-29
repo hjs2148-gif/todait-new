@@ -72,7 +72,8 @@ function factsOf(s: State, today: string) {
   const behindN = s.tasks.filter((t) => behindOf(s, t, today) > 0).length
   const st = streakInfo(s, today, s.settings.streakMinSec)
   const stats = dayStats(s, today, today)
-  const todo = stats.active.filter((i) => i.rate < 1 && i.task.type !== 'check')
+  // '다음 공부' 바와 같은 규칙: 책·인강·시간 공부 중 밀린 것부터
+  const todo = stats.active.filter((i) => i.rate < 1 && (i.task.kind === 'book' || i.task.kind === 'lecture' || i.task.kind === 'time'))
     .sort((a, b) => behindOf(s, b.task, today) - behindOf(s, a.task, today) || a.task.order - b.task.order)
   const tm = dayStats(s, addDays(today, 1), today).active.find((i) => i.task.type !== 'check')
   const cu = catchupItems(s, today)

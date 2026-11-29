@@ -46,7 +46,9 @@ export function ProgressWidget({ s, size, date, today, stats }: { s: State; size
   const pct = items.length ? Math.round((items.reduce((a, i) => a + i.rate, 0) / items.length) * 100) : null
   const doneN = items.filter((i) => i.rate >= 1).length
   const end = date === today && stats.remain > 0 ? clockWord(finishClock(stats.remain)) : null
-  const next = items.find((i) => i.rate < 1)
+  // 다음 공부: 아래 '다음 공부' 바·코치와 같은 규칙 (밀린 것부터, 책·인강·시간 공부)
+  const next = items.filter((i) => (i.task.kind === 'book' || i.task.kind === 'lecture' || i.task.kind === 'time') && i.rate < 1)
+    .sort((a, b) => behindOf(s, b.task, today) - behindOf(s, a.task, today) || a.task.order - b.task.order)[0]
   const plan = date === today ? items.filter((i) => i.rate < 1) : undefined
   const endText = end ? <>이대로면 <b>{end}</b> 끝</> : pct === 100 ? '오늘 다 했어요' : items.length ? '' : '오늘 할 계획이 없어요'
   const rows = (n: number, withV: boolean) => items.slice(0, n).map((i) => (
@@ -70,7 +72,6 @@ export function ProgressWidget({ s, size, date, today, stats }: { s: State; size
             </ul>
           </div>
           <div className="t-goal"><span>공부한 시간 <b><Dur sec={stats.sec} /></b>{stats.target > 0 && <> / <Dur sec={stats.target} /></>}</span><span>목표 <b>{items.length}개 중 {doneN}개</b></span></div>
-          {next && date === today && <button className="t-act" onClick={() => startTimer(s, next.task, today)}>▶ {next.task.name} 이어서</button>}
         </>}
       </Tile>
       {open && (

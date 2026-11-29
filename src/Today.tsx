@@ -369,7 +369,6 @@ export function Today({ nav }: { nav: Nav }) {
               ))}
             </section>
           )}
-          {s.tasks.length === 0 && <EmptyCard newPlan={() => nav.editTask(null)} />}
           {s.tasks.length > 0 && active.length === 0 && <p className="empty">이 날은 계획이 없습니다.</p>}
           {active.length > 0 && <AllRows s={s} items={active} date={date} today={today} goTab={setTab} onEntry={setEntry} say={say} />}
           {resting.length > 0 && (
@@ -425,12 +424,13 @@ export function Today({ nav }: { nav: Nav }) {
         )}
         {date === today && <BackupCard s={s} today={today} />}
         {date === today && <GuideSlot s={s} today={today} />}
-        {date === today && !isRest && <IntroCard s={s} today={today} nav={coachNav} />}
+        {s.tasks.length === 0 && <EmptyCard newPlan={() => nav.editTask(null)} />}
+        {date === today && !isRest && s.tasks.length > 0 && <IntroCard s={s} today={today} nav={coachNav} />}
         {date === today && dow(today) === 1 && s.settings.weekCardSeen !== today && !isRest && <NewWeekCard s={s} today={today} goProgress={nav.goProgress} />}
         {allDone && !isRest && <DoneDayCard s={s} today={today} stats={stats} openDayEnd={() => setDayEnd(true)} tomorrow={() => setDate(addDays(today, 1))} />}
-        {!isRest && <Widgets s={s} date={date} today={today} stats={stats} />}
+        {!isRest && s.tasks.length > 0 && <Widgets s={s} date={date} today={today} stats={stats} />}
         {date === today && !isRest && <ReviewLine s={s} today={today} go={() => { openProgressView('review'); nav.goProgress() }} />}
-        {!isRest && <div className="wd-edit"><button className="chip" onClick={nav.editWidgets}>위젯 편집</button></div>}
+        {!isRest && s.tasks.length > 0 && <div className="wd-edit"><button className="chip" onClick={nav.editWidgets}>위젯 편집</button></div>}
       </div>
 
       {isRest && <div className="tbody"><RestView s={s} date={date} today={today} /></div>}

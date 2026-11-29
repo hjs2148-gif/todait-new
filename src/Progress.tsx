@@ -1,5 +1,5 @@
 // 진도 탭 (RProg · RProgBook · RProgDone) 과 진도 자세히 (RDetail)
-import { ExamRing } from './Charts.tsx'
+import { ExamRing, ForecastChart } from './Charts.tsx'
 import { RecallSheet, ReviewView } from './ReviewTab.tsx'
 import { useState } from 'react'
 import { SlackCard, slackRows } from './Guide.tsx'
@@ -247,6 +247,13 @@ function Detail({ s, taskId, exam, today, onBack, editTask }: { s: State; taskId
   const span = Math.max(diffDays(lo, hi), 1)
   const x = (d: string) => (diffDays(lo, d) / span) * 100
   const paceGap = p.paceEnd && deadline ? diffDays(deadline, p.paceEnd) : null
+  // 예상 완료선: 시작부터 오늘까지 누적한 양, 계획(지난 날 목표 누적 → 계획 끝)
+  const fcDays = Math.max(diffDays(lo, today), 0)
+  const actual: [number, number][] = [[0, 0]]
+  const planPts: [number, number][] = [[0, 0]]
+  { let a = 0, e = 0
+    for (let i = 0; i <= fcDays; i++) { const d = addDays(lo, i); a += recs[d]?.done ?? 0; if (d < today) e += recs[d]?.expect ?? 0; actual.push([i, Math.min(a, t.amount)]); if (d < today) planPts.push([i, Math.min(e, t.amount)]) }
+    if (p.planEnd) planPts.push([diffDays(lo, p.planEnd), t.amount]) }
   const fix = need !== null && p.pace !== null && p.paceEnd && deadline && p.paceEnd > deadline
     ? (() => { const more = Math.max(Math.ceil(need - p.pace), 1); const end = projectEnd(t, remaining, p.pace + more, today, off); return end ? { more, end } : null })()
     : null
@@ -278,20 +285,10 @@ function Detail({ s, taskId, exam, today, onBack, editTask }: { s: State; taskId
         </div>
         <section className="tcard">
           <div className="tc-meta"><b className="big16">언제 끝날까</b>{paceGap !== null && exam && p.paceEnd && <span className={paceGap > 0 ? 'bad strong' : ''}>{vsExamText(p.paceEnd, exam)}</span>}</div>
-          <div className="tl2" role="img" aria-label={marks.map((m) => `${m.k} ${md(m.d)}`).join(', ')}>
-            {marks.map((m, i) => {
-              const xx = Math.min(Math.max(x(m.d), 0), 100)
-              const row = m.k === '오늘' || m.k === '계획' ? 'up' : m.k === '시험' ? 'down1' : 'down2'
-              const shift = xx < 12 ? '0' : xx > 88 ? '-100%' : '-50%'
-              return <span key={i} className={`tl-lab ${row} ${m.cls}`} style={{ left: `${xx}%`, transform: `translateX(${shift})` }}>{m.k === '오늘' ? '오늘' : `${m.k} ${mdS(m.d)}`}</span>
-            })}
-            <div className="tl-track">
-              <div className="tl-done" style={{ width: `${x(today)}%`, background: color }} />
-              <div className="tl-rest" style={{ left: `${x(today)}%`, right: 0, borderColor: p.paceEnd && deadline && p.paceEnd > deadline ? 'var(--bad)' : 'var(--mu)' }} />
-              {marks.map((m) => <span key={m.k} className={`tl-m ${m.cls}`} style={{ left: `${Math.min(Math.max(x(m.d), 0), 100)}%` }}><i /></span>)}
-            </div>
-            <span className="tl-start">{mdS(lo)}</span>
-          </div>
+          <ForecastChart color={color} total={t.amount} unit={u} actual={actual} plan={planPts} now={fcDays}
+            paceEnd={p.paceEnd ? diffDays(lo, p.paceEnd) : null} exam={exam && p.vsExam ? diffDays(lo, exam.date) : null} examLabel={exam ? `시험 ${mdS(exam.date)}` : ''}
+            startLabel={mdS(lo)} endLabel={p.paceEnd ? mdS(p.paceEnd) : null} late={!!(p.paceEnd && deadline && p.paceEnd > deadline)} />
+          <div className="fc-leg" aria-hidden="true"><span><i className="a" style={{ background: color }} />한 양</span><span><i className="f" style={{ borderColor: color }} />지금 속도면</span><span><i className="p" />계획{p.planEnd ? ` ${mdS(p.planEnd)} 끝` : ''}</span></div>
           {fix && <p className="tip">하루 <b>{fix.more}{u}만 더</b> 하면 {md(fix.end)}{exam && fix.end <= examDeadline(exam) ? ', 시험 전에' : '에'} 끝나요.</p>}
         </section>
         <section className="tcard">

@@ -83,7 +83,7 @@ ol.q { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
   <div class="seg" id="thSeg"><button data-v="" aria-pressed="true">기기 설정</button><button data-v="light" aria-pressed="false">라이트</button><button data-v="dark" aria-pressed="false">다크</button></div>
   <div class="sum">
     <div class="card"><span class="k">잘 되어 있는 것</span><b>오늘 링 · 히트맵 · 쌓은 막대 · 복습 사다리</b><p>레퍼런스가 권하는 핵심 그래프는 이미 거의 다 있어요. 가운데에 숫자를 넣은 원형, 과목색 통일도 맞아요.</p></div>
-    <div class="card"><span class="k">채울 것</span><b>타이머 링 · 시험 링 · 계획 대비 실제 · 예상선</b><p>집중 화면의 원이 회색뿐이고, 시험·예측은 숫자 표로만 보여요. 그림으로 바꾸면 한눈에 읽혀요.</p></div>
+    <div class="card"><span class="k">채울 것</span><b>시험 링 · 계획 대비 실제 · 스파크라인 · 예상선</b><p>시험·예측은 숫자 표로만 보여요. 그림으로 바꾸면 한눈에 읽혀요. (집중 타이머 원은 이미 있었어요.)</p></div>
     <div class="card"><span class="k">브리프와 다르게 갈 것</span><b>인디고 색 · 세 가지 스타일 비교 · 새 탭</b><p>앞에서 이미 정한 것과 부딪혀요. 아래 '브리프와 다른 점'에 이유를 적었어요.</p></div>
   </div>
 </header>
@@ -113,7 +113,7 @@ ol.q { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
     <figure class="shot"><img src="{{prog}}" alt="진도 탭: 단원 블록과 빗금"><figcaption><b>진도</b><span class="good">단원 블록 + 빗금 + 꼬리표</span> — 원형보다 정확해요.<br><span class="gap">'이대로면 언제 끝나는지'는 글자뿐.</span></figcaption></figure>
     <figure class="shot"><img src="{{stats}}" alt="통계 탭: 주간 막대와 목표 링"><figcaption><b>통계</b><span class="good">과목 쌓은 막대, 고른 날만 진하게</span>.<br><span class="gap">계획한 양과 실제 한 양을 한 그림에서 못 봐요.</span></figcaption></figure>
     <figure class="shot"><img src="{{cal}}" alt="캘린더: 날짜 아래 과목색 막대"><figcaption><b>캘린더</b><span class="good">날짜 아래 달성 막대</span>.<br><span class="gap">작은 막대가 많아 조금 어수선해요.</span></figcaption></figure>
-    <figure class="shot"><img src="{{focus}}" alt="집중 화면: 회색 원과 시간"><figcaption><b>집중</b><span class="good">큰 숫자, 목표까지 남은 시간</span>.<br><span class="gap">원이 회색뿐이라 진행이 안 보여요.</span></figcaption></figure>
+    <figure class="shot"><img src="{{focus}}" alt="집중 화면: 회색 원과 시간"><figcaption><b>집중</b><span class="good">큰 숫자, 목표까지 남은 시간</span>.<br><span class="good">원이 10분 칸마다 과목색으로 차요</span> (캡처는 막 시작한 0분이라 회색).</figcaption></figure>
   </div>
 </section>
 
@@ -130,7 +130,7 @@ ol.q { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
         <tr><td>조각 링 (단원)</td><td><span class="st n">안 넣기</span></td><td>단원은 길이가 다 달라서, 원보다 직선 블록이 정확해요. 지금 블록 유지.</td></tr>
         <tr><td>방사형 막대 (요일별)</td><td><span class="st n">안 넣기</span></td><td>원 위의 막대는 길이 비교가 어려워요. 요일별 평균 막대가 있어요.</td></tr>
         <tr><td>카운트다운 링 (시험)</td><td><span class="st p">넣기</span></td><td>시험 카드에. 지난 날과 남은 날, 범위 진도를 한 원에 (②).</td></tr>
-        <tr><td>타이머 링</td><td><span class="st p">고치기</span></td><td>집중 화면 원을 과목색으로 채우기. 5분마다 칸 (③).</td></tr>
+        <tr><td>타이머 링</td><td><span class="st y">있음</span></td><td>집중 화면 원이 이미 10분 칸마다 과목색으로 차요. 처음 진단이 틀렸어요 (③은 참고 그림).</td></tr>
         <tr><td>계획 대비 실제</td><td><span class="st p">넣기</span></td><td>이번 주 막대 뒤에 '계획' 테두리 막대를 겹치기 (④).</td></tr>
         <tr><td>스파크라인</td><td><span class="st p">넣기 · 작게</span></td><td>최근 7일 위젯(작게)에. 숫자 옆 작은 선 (⑤).</td></tr>
         <tr><td>히트맵</td><td><span class="st y">있음</span></td><td>집중 시간대·잔디. 공부량 주황.</td></tr>
@@ -183,7 +183,7 @@ ol.q { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
     </div>
 
     <div class="card prop">
-      <div class="cap"><span>③ 집중 타이머 링</span><em>고치기</em></div>
+      <div class="cap"><span>③ 집중 타이머 링</span><em>이미 있음</em></div>
       <svg viewBox="0 0 300 150" role="img" aria-label="쎈 수학 18분 지남, 목표 30분">
         <g transform="translate(150 75)">
           <circle r="62" fill="none" stroke="var(--trk)" stroke-width="10" stroke-dasharray="30.5 2" transform="rotate(-90)"/>
@@ -195,7 +195,7 @@ ol.q { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
         </g>
       </svg>
       <h3>과목색으로 차오르는 원</h3>
-      <p>지금은 원이 회색뿐. 목표 시간(30분)을 한 바퀴로, 5분마다 틈. 원형 타이머 앱들의 공통 모양이에요.</p>
+      <p>확인해 보니 지금 앱이 이미 이렇게 해요(10분마다 틈, 오늘 이 계획에서 한 시간은 연하게). 손대지 않았어요.</p>
       <div class="where">어디에: <b>집중 화면</b> (지금 원을 그대로 바꿈)</div>
     </div>
 

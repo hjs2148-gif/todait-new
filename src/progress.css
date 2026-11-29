@@ -146,3 +146,14 @@
 .ex-kv .k-p { width: 3px; height: 12px; border-radius: 2px; background: var(--heat); margin: 0 3.5px; }
 .ex-kv .k-g { background: color-mix(in srgb, var(--ink) 24%, var(--trk)); }
 .g-ex { margin: 12px 0 2px; }
+/* 예상 완료선 */
+.fc { display: block; height: auto; overflow: visible; margin-top: 6px; }
+.fc-t { font-size: 12px; fill: var(--mu); }
+.fc-t.b { fill: var(--ink); font-weight: 700; }
+.fc-t.bad { fill: var(--bad); }
+.fc-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; line-height: 16px; color: var(--mu); margin: 6px 0 12px; }
+.fc-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.fc-leg i { width: 16px; height: 0; }
+.fc-leg i.a { height: 3px; border-radius: 2px; }
+.fc-leg i.f { border-top: 2px dashed; }
+.fc-leg i.p { border-top: 1.5px dotted var(--mu); }

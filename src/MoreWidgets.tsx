@@ -1,5 +1,5 @@
 // 예전 위젯 10종을 칸 격자 디자인으로 다시 만들고, 누르면 자세히 시트. 그리고 스마트 스택.
-import { ExamRing } from './Charts.tsx'
+import { ExamRing, Sparkline } from './Charts.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { addDays, diffDays, dow } from './date.ts'
 import { examFor } from './Guide.tsx'
@@ -104,8 +104,11 @@ export function WeekWidget2({ s, size, today }: { s: State; size: WidgetSize; to
   return (
     <>
       <Tile size={size} icon="week" label="최근 7일" onOpen={show} right={size === 's2' ? <span className="t-r">하루 평균 <b>{hm(avg)}</b></span> : undefined}>
-        <span className="t-num">{hm(total)}</span>
-        {bars(secs, days, size === 's2' ? 70 : 52)}
+        <span className={`t-num${size === 's1' ? ' t-fit' : ''}`}>{hm(total)}</span>
+        {size === 's2' ? bars(secs, days, 70) : <>
+          <Sparkline h={30} values={secs} label={`최근 7일 공부 시간 흐름, 오늘 ${hm(secs[6] ?? 0)}`} />
+          <span className="t-sub">{prev > 0 ? <>지난주보다 <b className={total >= prev ? 'up' : ''}>{total >= prev ? '↑' : '↓'} {Math.abs(Math.round(((total - prev) / prev) * 100))}%</b></> : `하루 평균 ${hm(avg)}`}</span>
+        </>}
       </Tile>
       {open && (
         <WSheet icon="week" title="최근 공부 시간" onClose={() => { hide(); setPick(null) }} big={hm(total)} sub={<>최근 7일 · 하루 평균 {hm(avg)} · 지난 7일보다 <b>{total >= prev ? `${hm(total - prev)} 더` : `${hm(prev - total)} 덜`}</b></>}>

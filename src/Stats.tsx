@@ -13,6 +13,7 @@ import {
 import { dayStats, hm, streakInfo } from './todayData.ts'
 import { reviewParts } from './recall.ts'
 import { todayReviews } from './progress.ts'
+import { PracticeStatsCards } from './PracticeUI.tsx'
 import { MultiRing } from './Charts.tsx'
 import { colorOf } from './view.ts'
 
@@ -158,6 +159,7 @@ export function Stats() {
           <DayBars key={p.from + p.to} s={s} p={p} />
         </section>
         <PeriodRings s={s} p={p} today={today} total={total} goals={goals} />
+        <PracticeStatsCards s={s} today={today} />
         <div className="wd-grid">
           <section className="wd" aria-label="하루 평균">
             <div className="wd-t">하루 평균</div>

@@ -1,6 +1,7 @@
 import { Dur } from './ui.tsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { EndSheet } from './Entry.tsx'
+import { PracticeEnd } from './PracticeUI.tsx'
 import { Icon } from './Icon.tsx'
 import { fmtClock, todayISO } from './date.ts'
 import { actions, takeLastStopped, timerElapsed, useStore, type State } from './store.ts'
@@ -60,6 +61,9 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
   }, [running, open])
 
   if (ended) {
+    // 실전 연습은 점수·시간 안에 끝냈는지를 남기는 복기 시트로
+    const et = s.tasks.find((t) => t.id === ended.taskId)
+    if (et?.kind === 'practice') return <PracticeEnd s={s} task={et} date={ended.date} sec={ended.sec} onClose={() => setEnded(null)} />
     const { active, resting } = itemsOn(s, ended.date, today)
     return <EndSheet s={s} rec={ended} tasks={[...active, ...resting]} onClose={() => setEnded(null)} />
   }
@@ -89,6 +93,8 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
     if (rec) setEnded(rec)
   }
   const toggle = () => (running ? actions.pauseTimer() : actions.resumeTimer())
+  // 실전 연습: 제한 시간에서 거꾸로 센다. 0이 지나도 멈추지 않고 넘긴 만큼 센다
+  const limitSec = task.kind === 'practice' && task.practice ? task.practice.min * 60 : 0
 
   const miniItem = itemsOn(s, timer.date, today).active.find((i) => i.task.id === task.id)
   const miniGoal = (miniItem ? targetSec(s, miniItem) : 0) - before - elapsed
@@ -97,7 +103,7 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
     return (
       <div className="dock mini" role="region" aria-label="스톱워치">
         <button className="dock-open" onClick={() => setOpen(true)} aria-label="스톱워치 열기">
-          <span className="dock-t"><small><i className="dot" style={{ background: color }} /> {task.name}{miniGoal > 0 ? ` · 목표까지 ${Math.ceil(miniGoal / 60)}분` : running ? '' : ' · 멈춤'}</small><b className="clk">{mmssMini(elapsed)}</b></span>
+          <span className="dock-t"><small><i className="dot" style={{ background: color }} /> {task.name}{limitSec ? (elapsed > limitSec ? ' · 시간 초과' : ' · 남은 시간') : miniGoal > 0 ? ` · 목표까지 ${Math.ceil(miniGoal / 60)}분` : running ? '' : ' · 멈춤'}</small><b className={`clk${limitSec && elapsed > limitSec ? ' over' : ''}`}>{limitSec ? (elapsed > limitSec ? `+${mmssMini(elapsed - limitSec)}` : mmssMini(limitSec - elapsed)) : mmssMini(elapsed)}</b></span>
         </button>
         <button className="mini-b" onClick={toggle} aria-label={running ? '잠깐 멈춤' : '이어서'}><Icon name={running ? 'pause' : 'play'} size={18} /></button>
         <button className="mini-b end" onClick={end} aria-label="끝내고 기록"><Icon name="stop" size={18} /></button>
@@ -129,7 +135,9 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
   const recsAll = s.recs[task.id] ?? {}
   const sumAll = Object.values(recsAll).reduce((a, r) => a + (r.done ?? 0), 0)
   const todayDone = recsAll[timer.date]?.done ?? 0
-  const where = task.kind === 'time'
+  const where = task.kind === 'practice' && task.practice
+    ? `실전 연습 · 제한 ${task.practice.min}분${task.practice.items ? ` · ${task.practice.items}문항` : ''}`
+    : task.kind === 'time'
     ? (goal > 0 ? `오늘 목표 ${hm(goal)}` : '')
     : task.startPoint !== null && task.type === 'amount' && item
       ? `${task.startPoint + sumAll}${task.unit}부터 · 오늘 ${task.startPoint + sumAll - todayDone + item.expect - 1}${task.unit}까지`
@@ -164,11 +172,19 @@ export function Stopwatch({ showStart }: { showStart: boolean }) {
             })}
           </g>
         </svg>
+        {limitSec ? (
+          <div className="sw-in">
+            <small>{!running ? '멈춤' : elapsed > limitSec ? '시간 초과' : '남은 시간'} · {hhmm(startClock)} 시작</small>
+            <b className={`sw-clock${elapsed > limitSec ? ' over' : ''}`}>{elapsed > limitSec ? `+${mmss(elapsed - limitSec)}` : mmss(limitSec - elapsed)}</b>
+            <small>{elapsed > limitSec ? `제한 ${task.practice!.min}분을 넘겼어요` : task.practice!.items ? <>{Math.min(task.practice!.items, Math.floor(elapsed / (limitSec / task.practice!.items)) + 1)}번 풀 차례면 <b>예정대로</b></> : `제한 ${task.practice!.min}분`}</small>
+          </div>
+        ) : (
         <div className="sw-in">
           <small>{running ? '이번 공부' : '멈춤'} · {hhmm(startClock)} 시작</small>
           <b className="sw-clock">{mmss(elapsed)}</b>
           <small>{goal <= 0 ? '오늘 목표 시간 없음' : leftToGoal > 0 ? <>목표까지 <b>{Math.ceil(leftToGoal / 60)}분</b></> : <b>목표를 채웠어요</b>}</small>
         </div>
+        )}
       </div>
       <div className="sw-stats fx">
         <div><small>오늘 공부</small><b><Dur sec={dayNow} /></b></div>

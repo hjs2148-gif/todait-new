@@ -17,6 +17,7 @@ import { GuideCard, OverCard, overDays, SuggestCard } from './Guide.tsx'
 import { buzz, SwipeRow, Toast, type ToastMsg } from './QuickLog.tsx'
 import { nextStudy } from './now.ts'
 import { NowCard } from './NowCard.tsx'
+import { CompareLine, PracticeEnd } from './PracticeUI.tsx'
 import { StreakBadge } from './Streak.tsx'
 import { endedExam, ExamWrap } from './ExamWrap.tsx'
 import { ExamEdit } from './ExamEdit.tsx'
@@ -121,6 +122,7 @@ const KIND_ICON = { book: 'book', lecture: 'lecture', time: 'clock', habit: 'rep
 /** 줄 오른쪽 숫자 하나: 남은 양 */
 const leftText = ({ task, rec, expect, rate }: Item) => {
   if (rate >= 1) return <>끝</>
+  if (task.kind === 'practice') return <>{task.practice?.min ?? 0}<small>분 · 한 회</small></>
   if (task.type === 'check') return <small>할 일</small>
   if (task.type === 'time') return <>{hm(Math.max(0, expect - (rec?.sec ?? 0)))}<small> 남음</small></>
   return <>{Math.max(0, expect - (rec?.done ?? 0))}<small>{task.unit} 남음</small></>
@@ -159,7 +161,7 @@ function AllRows({ s, items, date, today, goTab, onEntry, onLog, say }: { s: Sta
       say(`${task.name} ${expect}${task.unit} 기록했어요`, () => actions.setDone(task.id, date, prev))
     }
   }
-  const canQuick = (i: Item) => date <= today && i.rate < 1 && ((i.task.type === 'amount' && i.expect > 0) || (i.task.type === 'check' && !i.rec?.checked))
+  const canQuick = (i: Item) => date <= today && i.rate < 1 && i.task.kind !== 'practice' && ((i.task.type === 'amount' && i.expect > 0) || (i.task.type === 'check' && !i.rec?.checked))
   const row = (i: Item) => {
     const b = date === today ? behindText(s, i.task, today) : ''
     const late = b.includes('밀림') || b.includes('지남')
@@ -191,7 +193,7 @@ function AllRows({ s, items, date, today, goTab, onEntry, onLog, say }: { s: Sta
             {i.task.fitFrom?.[date] !== undefined && <p className="pm-note">가능 시간에 맞춰 오늘 양을 줄였어요</p>}
             <div className="pm-act">
               {canQuick(i) && <button className="chip dark" onClick={() => quick(i)}>{i.task.type === 'check' ? '했어요' : '목표만큼 했어요'}</button>}
-              {date <= today && i.task.type === 'amount' && <button className="chip" onClick={() => onEntry(i.task.id)}>직접 입력</button>}
+              {date <= today && (i.task.type === 'amount' || i.task.kind === 'practice') && <button className="chip" onClick={() => onEntry(i.task.id)}>{i.task.kind === 'practice' ? '한 회 직접 기록' : '직접 입력'}</button>}
               <button className="chip" onClick={() => goTab(i.task.kind)}>{KIND_NAME[i.task.kind]} 탭에서 자세히</button>
             </div>
           </div>
@@ -318,6 +320,8 @@ export function Today({ nav }: { nav: Nav }) {
   const expired = date === today ? s.tasks.filter((t) => !t.archived && isExpired(t, s.recs[t.id] ?? {}, today)) : []
   const [menu, setMenu] = useState<string | null>(null)
   const [entry, setEntry] = useState<string | null>(null)
+  /** 실전 연습 한 회 직접 기록 */
+  const [practiceLog, setPracticeLog] = useState<string | null>(null)
   /** '+ 기록'으로 연 시트: 앱 밖에서 한 것을 계획을 골라 기록 */
   const [logging, setLogging] = useState(false)
   const [extend, setExtend] = useState<Task | null>(null)
@@ -383,7 +387,7 @@ export function Today({ nav }: { nav: Nav }) {
             </section>
           )}
           {s.tasks.length > 0 && active.length === 0 && <p className="empty">이 날은 계획이 없습니다.</p>}
-          {active.length > 0 && <AllRows s={s} items={active} date={date} today={today} goTab={setTab} onEntry={setEntry} onLog={date <= today && loggable.length ? openLog : undefined} say={say} />}
+          {active.length > 0 && <AllRows s={s} items={active} date={date} today={today} goTab={setTab} onEntry={(id) => (s.tasks.find((t) => t.id === id)?.kind === 'practice' ? setPracticeLog(id) : setEntry(id))} onLog={date <= today && loggable.length ? openLog : undefined} say={say} />}
           {resting.length > 0 && (
             <>
               <button className="fold" aria-expanded={showResting} onClick={() => setShowResting(!showResting)}>쉬는 계획 {resting.length}개 · {showResting ? '접기' : '펼치기'}</button>
@@ -435,7 +439,7 @@ export function Today({ nav }: { nav: Nav }) {
             <div className="two"><button className="chip dark" onClick={() => setWrap(true)}>정리하기</button><button className="chip" onClick={() => setHideEnd(true)}>나중에</button></div>
           </section>
         )}
-        {date === today && !isRest && !s.timer && s.tasks.length > 0 && <NowCard s={s} today={today} onLog={(id) => { setLogging(true); setEntry(id) }} />}
+        {date === today && !isRest && !s.timer && s.tasks.length > 0 && <NowCard s={s} today={today} onLog={(id) => { if (s.tasks.find((t) => t.id === id)?.kind === 'practice') setPracticeLog(id); else { setLogging(true); setEntry(id) } }} />}
         {date === today && <BackupCard s={s} today={today} />}
         {date === today && <GuideSlot s={s} today={today} />}
         {s.tasks.length === 0 && <EmptyCard newPlan={() => nav.editTask(null)} />}
@@ -444,6 +448,7 @@ export function Today({ nav }: { nav: Nav }) {
         {allDone && !isRest && <DoneDayCard s={s} today={today} stats={stats} openDayEnd={() => setDayEnd(true)} tomorrow={() => setDate(addDays(today, 1))} />}
         {!isRest && s.tasks.length > 0 && <Widgets s={s} date={date} today={today} stats={stats} />}
         {date === today && !isRest && <ReviewLine s={s} today={today} go={() => { openProgressView('review'); nav.goProgress() }} />}
+        {date === today && <CompareLine s={s} />}
         {!isRest && s.tasks.length > 0 && <div className="wd-edit"><button className="chip" onClick={nav.editWidgets}>위젯 편집</button></div>}
       </div>
 
@@ -466,6 +471,7 @@ export function Today({ nav }: { nav: Nav }) {
       {coach && <CoachPage s={s} today={today} nav={coachNav} onClose={() => setCoach(false)} />}
       {menuItem && !entryItem && <TaskMenu s={s} item={menuItem} date={date} nav={nav} onClose={() => setMenu(null)} onEntry={() => { setEntry(menuItem.task.id); setMenu(null) }} />}
       {entryItem && <EntrySheet key={entryItem.task.id} s={s} item={entryItem} date={date} onClose={() => { setEntry(null); setLogging(false) }} onFinish={(taskId, chapterId) => setChapterDone({ taskId, chapterId })} pick={logging ? loggable : undefined} onPick={setEntry} />}
+      {practiceLog && (() => { const pt = s.tasks.find((t) => t.id === practiceLog); return pt ? <PracticeEnd s={s} task={pt} date={date} sec={null} onClose={() => setPracticeLog(null)} /> : null })()}
       {chapterDone && <DoneChapterSheet taskId={chapterDone.taskId} chapterId={chapterDone.chapterId} onClose={() => setChapterDone(null)} />}
       {dayEnd && <DayEnd date={date} today={today} onClose={() => setDayEnd(false)} goTomorrow={() => { setDayEnd(false); setDate(addDays(today, 1)) }} />}
       {extend && <ExtendSheet task={extend} onClose={() => setExtend(null)} />}

@@ -1,9 +1,9 @@
-import { Dur } from './ui.tsx'
+import { Dur, Sheet } from './ui.tsx'
 import { useState } from 'react'
 import { HistEdit } from './HistEdit.tsx'
 import { Icon } from './Icon.tsx'
 import { addDays, dow, fmtDate, parse, toISO, todayISO, DOW_KO } from './date.ts'
-import { useStore } from './store.ts'
+import { actions, useStore, type RestWay } from './store.ts'
 import { chapterStartsOn, dayGoals, dayRows, datesBetween, secByDaySubject, secOn } from './stats.ts'
 import { hm } from './todayData.ts'
 import { reviewCounts, upcomingReviews } from './progress.ts'
@@ -31,6 +31,7 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
   const [month, setMonth] = useState(today.slice(0, 7))
   const [sel, setSel] = useState(today)
   const [edit, setEdit] = useState<{ date: string; taskId: string } | null>(null)
+  const [restAsk, setRestAsk] = useState(false)
 
   if (edit) return <HistEdit date={edit.date} taskId={edit.taskId} onBack={() => setEdit(null)} onPick={(id) => setEdit({ ...edit, taskId: id })} />
 
@@ -123,9 +124,28 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
           {rest.length > 0 && <p className="tc-sub more-line">그 밖에 {rest.length}개 · {rest.map((r) => r.task.name).join(', ')}</p>}
         </section>
         <div className="two-btn">
-          <button className="chip" onClick={() => goTo(sel)}>{sel > today ? '이 날 분량 바꾸기' : '이 날 오늘 탭에서 보기'}</button>
+          {!selRest && <button className="chip" onClick={() => goTo(sel)}>{sel > today ? '이 날 분량 바꾸기' : '이 날 오늘 탭에서 보기'}</button>}
+          {sel >= today && (selRest
+            ? <button className="chip" onClick={() => actions.setRestDay(sel, null)}>쉬는 날 취소</button>
+            : <button className="chip" onClick={() => setRestAsk(true)}>쉬는 날로</button>)}
         </div>
+        {restAsk && <RestAsk date={sel} n={rows.filter((r) => r.expect > 0 && r.task.type === 'amount').length} onClose={() => setRestAsk(false)} />}
       </div>
     </div>
+  )
+}
+
+/** 캘린더에서 고른 날을 쉬는 날로: 그날 몫을 남은 날에 나눌지, 다음 날로 넘길지 */
+function RestAsk({ date, n, onClose }: { date: string; n: number; onClose: () => void }) {
+  const [way, setWay] = useState<RestWay>('spread')
+  return (
+    <Sheet title={`${fmtDate(date)} 쉬는 날로`} onClose={onClose}>
+      <p className="hint">{n > 0 ? `이 날 분량이 있는 계획 ${n}개의 몫을 옮겨요.` : '이 날은 옮길 분량이 없어요.'} 쉬는 날에도 연속 공부는 끊기지 않아요.</p>
+      <div className="seg" role="radiogroup" aria-label="옮기는 방법">
+        <button role="radio" aria-checked={way === 'spread'} className={way === 'spread' ? 'on' : ''} onClick={() => setWay('spread')}>남은 날에 나누기</button>
+        <button role="radio" aria-checked={way === 'tomorrow'} className={way === 'tomorrow' ? 'on' : ''} onClick={() => setWay('tomorrow')}>다음 날로</button>
+      </div>
+      <button className="primary" onClick={() => { actions.setRestDay(date, way); onClose() }}>쉬는 날로 정하기</button>
+    </Sheet>
   )
 }

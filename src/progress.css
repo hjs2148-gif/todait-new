@@ -12,6 +12,7 @@
 .pc-2 > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-2 b { color: var(--ink); }
 .pc-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hl); }
+.pc-foot.pc-whole { margin-top: 4px; padding-top: 0; border-top: 0; }
 .pwrap { position: relative; }
 .pwrap.tagged { padding-top: 28px; }
 .pbar { position: relative; display: flex; gap: 4px; }
@@ -22,6 +23,9 @@
 .pbar > span > .fd, .pbar > span > .st { position: absolute; top: 0; bottom: 0; left: 0; }
 .pbar > span > b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--mu); }
 .pbar > span > b.on { color: #fff; }
+/* 시험 범위 끝 눈금 */
+.pbar > .prange { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.plec > span.rend { box-shadow: inset -2px 0 0 var(--ink); }
 .ptag { position: absolute; top: 0; height: 22px; padding: 0 10px; border-radius: 11px; background: var(--ink); color: var(--sf); font-size: 12px; line-height: 22px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
 .ptag.l { left: 0; transform: none; }
 .ptag.r { right: 0; transform: none; }

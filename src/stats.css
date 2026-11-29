@@ -30,7 +30,7 @@
 .rv.full:disabled { opacity: 1; cursor: default; }
 .rv .stat { font-size: 14px; white-space: nowrap; }
 .more-line { padding: 10px 0 12px; margin: 0; }
-.two-btn { display: flex; justify-content: center; }
+.two-btn { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .nav-t { position: absolute; left: 50%; transform: translateX(-50%); font-size: 17px; line-height: 24px; white-space: nowrap; }
 .nav-h { position: sticky; }
 .entry-q.left { text-align: left; margin: 10px 0 0; font-size: 14px; color: var(--ink); }

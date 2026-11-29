@@ -27,20 +27,28 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
   const [sel, setSel] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [weekOpen, setWeekOpen] = useState(false)
+  // 날짜별 분량도 '저장'을 눌러야 저장한다 (취소하면 그대로). 그 전까지는 아래 미리 보기에 바로 반영
+  const [custom, setCustom] = useState(live.custom)
 
   const recs = s.recs[live.id] ?? {}
   const off = offFor(s, live)
+  /** 고치는 중인 값을 넣은 계획: 달력·하루 분량·막대가 저장 전에도 바로 따라 바뀐다 */
+  const draft: Task = {
+    ...live, custom, startDate, week, repeatEvery: live.repeatEvery ? every || live.repeatEvery : live.repeatEvery,
+    endDate: live.kind === 'todo' ? startDate : endDate || null,
+    ...(live.type === 'time' ? { perDay: (hours ?? 0) * 3600 + (mins ?? 0) * 60 } : {}),
+  }
   const isAmount = live.type === 'amount'
   const isTime = live.type === 'time'
   const done = sumDone(recs)
   const left = isAmount ? Math.max(live.amount - done, 0) : 0
-  const plan = isAmount ? futurePlan(live, recs, today, off) : {}
+  const plan = isAmount ? futurePlan(draft, recs, today, off) : {}
   const studyDays = Object.values(plan).filter((v) => v > 0).length
   const perDay = studyDays ? Math.ceil(left / studyDays) : 0
 
   const expectOn = (d: string): number => {
     if (isAmount) return plan[d] ?? 0
-    return liveExpect(live, recs, d, off)
+    return liveExpect(draft, recs, d, off)
   }
   // 오늘이 속한 주의 월요일부터 3주
   const monday = addDays(today, -((dow(today) + 6) % 7))
@@ -50,18 +58,18 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
   const fromVal = (n: number) => (isTime ? n * 60 : n)
 
   // 고른 날의 분량을 바꿨을 때 달라지는 다음 날들
-  const selVal = sel ? (live.custom[sel] ?? expectOn(sel)) : 0
+  const selVal = sel ? (custom[sel] ?? expectOn(sel)) : 0
   const moved = (() => {
-    if (!sel || !isAmount || live.custom[sel] === undefined) return null
-    const base = { ...live, custom: { ...live.custom } }
+    if (!sel || !isAmount || custom[sel] === undefined) return null
+    const base = { ...draft, custom: { ...custom } }
     delete base.custom[sel]
     const before = futurePlan(base, recs, today, off)
     const diffs = Object.keys(plan).filter((d) => d !== sel && (plan[d] ?? 0) !== (before[d] ?? 0)).sort()
     const delta = (before[sel] ?? 0) - (plan[sel] ?? 0)
     return { delta, from: diffs[0], to: diffs[diffs.length - 1], n: diffs.length }
   })()
-  const setDay = (v: number | undefined) => { if (sel) actions.setCustom(live.id, sel, v) }
-  const base0 = (() => { if (!sel || !isAmount) return plan; const bb = { ...live, custom: { ...live.custom } }; delete bb.custom[sel]; return futurePlan(bb, recs, today, off) })()
+  const setDay = (v: number | undefined) => { if (!sel) return; const next = { ...custom }; if (v === undefined) delete next[sel]; else next[sel] = v; setCustom(next) }
+  const base0 = (() => { if (!sel || !isAmount) return plan; const bb = { ...draft, custom: { ...custom } }; delete bb.custom[sel]; return futurePlan(bb, recs, today, off) })()
   const color = colorOf(s, live)
   const exam = s.exams.find((e) => e.selected && (e.scope.length === 0 || e.scope.some((x) => x.taskId === live.id)))
   const examNote = exam && endDate ? (() => { const n = diffDays(endDate, exam.date); return n > 0 ? `시험 ${n}일 전` : n === 0 ? '시험 당일' : `시험 ${-n}일 뒤` })() : ''
@@ -71,7 +79,7 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
     if (endDate && endDate < startDate) return setError('종료일이 시작일보다 빠릅니다')
     // 종료일 없이 하루 분량으로 하던 옛 계획은 비워 둘 수 있다
     if (isAmount && !endDate && !live.perDay) return setError('종료일을 입력해주세요')
-    const patch: Partial<Task> = { name: name.trim(), categoryId: categoryId || null, startDate, endDate: live.kind === 'todo' ? startDate : endDate || null, week }
+    const patch: Partial<Task> = { name: name.trim(), categoryId: categoryId || null, startDate, endDate: live.kind === 'todo' ? startDate : endDate || null, week, custom }
     if (live.repeatEvery) patch.repeatEvery = every
     if (isTime) patch.perDay = (hours ?? 0) * 3600 + (mins ?? 0) * 60
     if (live.kind === 'todo') patch.due = due || null
@@ -98,8 +106,8 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
       {isAmount && (
         <section className="tcard pe-left">
           <div className="tc-meta"><b className="big16">남은 {left}{live.unit}</b><span>하루 <b>{perDay}{live.unit}</b> · 공부일 {studyDays}일</span></div>
-          <PlanBar s={s} p={planProgress(s, live, today, s.exams.find((e) => e.selected) ?? null)} />
-          <small className="mu">끝나는 날을 바꾸면 하루 분량이 다시 계산돼요</small>
+          <PlanBar s={s} p={planProgress(s, draft, today, s.exams.find((e) => e.selected) ?? null)} />
+          <small className="mu">끝나는 날·요일을 바꾸면 하루 분량이 바로 다시 계산돼요. 저장해야 반영돼요</small>
         </section>
       )}
 
@@ -111,9 +119,9 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
               {[1, 2, 3, 4, 5, 6, 0].map((d) => <small key={d}>{DOW_KO[d]}</small>)}
               {days.map((d) => {
                 const v = expectOn(d)
-                const custom = live.custom[d] !== undefined
-                const out = d < today || d < live.startDate || (!!live.endDate && d > live.endDate)
-                const inc = isAmount && !custom && v > perDay
+                const isCustom = custom[d] !== undefined
+                const out = d < today || d < draft.startDate || (!!draft.endDate && d > draft.endDate)
+                const inc = isAmount && !isCustom && v > perDay
                 const rest = v === 0
                 return (
                   <button key={d} disabled={out} className={`pc${sel === d ? ' sel' : ''}${inc ? ' inc' : ''}${rest ? ' rest' : ''}`} onClick={() => setSel(sel === d ? null : d)} aria-pressed={sel === d} aria-label={`${md(d)} ${rest ? '쉼' : `${toVal(v)}${unit}`}`}>
@@ -127,7 +135,7 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
             <div className="legend2"><span><i />기본</span><span><i className="u" />늘어난 날</span></div>
             {sel && (
               <div className="pe-sel">
-                <div className="tc-meta"><b className="big16">{Number(sel.slice(5, 7))}월 {Number(sel.slice(8))}일 {DOW_KO[dow(sel)]}요일</b><span>원래 {toVal(isAmount ? (base0[sel] ?? 0) : live.perDay)}{unit}</span></div>
+                <div className="tc-meta"><b className="big16">{Number(sel.slice(5, 7))}월 {Number(sel.slice(8))}일 {DOW_KO[dow(sel)]}요일</b><span>원래 {toVal(isAmount ? (base0[sel] ?? 0) : draft.perDay)}{unit}</span></div>
                 <div className="end-q">
                   <span>이 날 분량</span>
                   <span className="stepper sm">
@@ -138,7 +146,7 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
                 </div>
                 <div className="pe-chips">
                   <button type="button" className="chip" onClick={() => setDay(0)}>쉬는 날로</button>
-                  <button type="button" className="chip" disabled={live.custom[sel] === undefined} onClick={() => setDay(undefined)}>원래대로</button>
+                  <button type="button" className="chip" disabled={custom[sel] === undefined} onClick={() => setDay(undefined)}>원래대로</button>
                 </div>
                 {moved && moved.delta !== 0 && moved.from && (
                   <p className="fnote">{moved.delta > 0 ? '줄인' : '늘린'} {Math.abs(moved.delta)}{unit}은 <b>{md(moved.from)}{moved.to !== moved.from ? `~${md(moved.to)}` : ''}</b>에 {moved.delta > 0 ? '나눠 더해요' : '덜어요'}</p>

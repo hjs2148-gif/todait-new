@@ -3,7 +3,7 @@
 import { ladder, nextDue, reviewParts } from './recall.ts'
 import { addDays, diffDays, dow } from './date.ts'
 import { doneInRange, futurePlan, secPerUnit, sumDone, type Chapter, type Grade, type OffFn, type Recs, type Task } from './logic.ts'
-import { offFor, type Exam, type State } from './model.ts'
+import { offFor, scopeNeed, scopeOf, type Exam, type State } from './model.ts'
 
 /** 진도 탭에 나오는 계획: 끝이 있는 책·인강 */
 export const isProgressTask = (t: Task) => t.type === 'amount' && (t.kind === 'book' || t.kind === 'lecture')
@@ -34,6 +34,18 @@ export function planEnd(t: Task, recs: Recs, today: string, off?: OffFn): string
     if (plan[d] > 0) { last = d; acc += plan[d] }
   }
   return acc >= t.amount ? last : null
+}
+
+/** 계획대로 하면 처음부터 need만큼 끝나는 날. 이미 했으면 오늘, 계획 안에 못 끝나면 null */
+export function reachDate(t: Task, recs: Recs, need: number, today: string, off?: OffFn): string | null {
+  let acc = sumDone(recs)
+  if (acc >= need) return today
+  const plan = futurePlan(t, recs, today, off)
+  for (const d of Object.keys(plan).sort()) {
+    acc += plan[d]
+    if (plan[d] > 0 && acc >= need) return d
+  }
+  return null
 }
 
 /** 최근 7일(오늘 제외) 공부일 하루 평균 */
@@ -88,9 +100,20 @@ export interface PlanProgress {
   chapter: Chapter | null
   /** 시험 마감과 비교: 시험 전 끝남 / 늦어짐 / 시험 없음 */
   vsExam: 'ok' | 'late' | null
-  /** 늦어질 때: 시험 전에 끝내려면 하루에 얼마 (올림) */
+  /** 책 일부만 시험 범위일 때 범위 끝 위치(쪽·강 번호). 전체가 범위면 null */
+  rangeTo: number | null
+  /** 시험 범위를 다 했는지 (범위가 일부일 때만 의미) */
+  rangeDone: boolean
+  /** 시험과 비교하는 날: 범위가 일부면 범위 끝나는 날, 아니면 계획 끝나는 날 */
+  examEnd: string | null
+  /** 지금 속도로 시험 범위가 끝나는 날 (범위가 전체면 paceEnd와 같음) */
+  paceExamEnd: string | null
+  /** 늦어질 때: 시험 전에 범위를 끝내려면 하루에 얼마 (올림) */
   needPerDay: number | null
+  /** 그 속도로 계획 전체가 끝나는 날 ('계획 바꾸기'가 넣는 종료일) */
   needEnd: string | null
+  /** 그 속도로 시험 범위가 끝나는 날 */
+  needRangeEnd: string | null
 }
 
 export function planProgress(s: Pick<State, 'exams' | 'settings' | 'recs'>, t: Task, today: string, exam?: Exam | null): PlanProgress {
@@ -107,20 +130,29 @@ export function planProgress(s: Pick<State, 'exams' | 'settings' | 'recs'>, t: T
   let vsExam: PlanProgress['vsExam'] = null
   let needPerDay: number | null = null
   let needEnd: string | null = null
-  if (exam && (exam.scope.length === 0 || exam.scope.some((x) => x.taskId === t.id))) {
+  let needRangeEnd: string | null = null
+  const sc = exam ? scopeOf(exam, t) : null
+  const need = sc ? scopeNeed(t, sc) : null
+  const rangeLeft = need === null ? remaining : Math.max(need - done, 0)
+  const examEnd = need === null ? end : reachDate(t, recs, need, today, off)
+  const paceExamEnd = need === null ? paceEnd : pace ? projectEnd(t, rangeLeft, pace, today, off) : rangeLeft <= 0 ? today : null
+  if (exam && sc) {
     const dl = examDeadline(exam)
-    vsExam = end && end <= dl ? 'ok' : 'late'
-    if (vsExam === 'late' && remaining > 0) {
+    vsExam = (examEnd && examEnd <= dl) || (need !== null && rangeLeft <= 0) ? 'ok' : 'late'
+    if (vsExam === 'late' && rangeLeft > 0) {
       const days = studyDaysBetween(t, today, dl, off)
       if (days > 0) {
-        needPerDay = Math.ceil(remaining / days)
+        needPerDay = Math.ceil(rangeLeft / days)
         needEnd = projectEnd(t, remaining, needPerDay, today, off)
+        needRangeEnd = projectEnd(t, rangeLeft, needPerDay, today, off)
       }
     }
   }
   return {
     task: t, done, total: t.amount, rate: t.amount ? done / t.amount : 0, planned, behind: planned - done,
-    planEnd: end, pace, paceEnd, chapter, vsExam, needPerDay, needEnd,
+    planEnd: end, pace, paceEnd, chapter, vsExam,
+    rangeTo: need === null ? null : (t.startPoint ?? 1) + need - 1, rangeDone: need !== null && rangeLeft <= 0,
+    examEnd, paceExamEnd, needPerDay, needEnd, needRangeEnd,
   }
 }
 
@@ -345,11 +377,22 @@ export function fitPreview(s: Pick<State, 'tasks' | 'recs' | 'exams' | 'settings
     const left = Math.max(t.amount - sumDone(recs), 0)
     const now = t.endDate ? studyDaysBetween(t, today, t.endDate, off) : 0
     const next = studyDaysBetween(t, today, dl, off)
-    out.push({
-      // 이미 마감 전에 끝나는 계획은 그대로 둔다 (늦게 끝나는 것만 당긴다)
-      task: t, end: t.endDate, newEnd: dl, same: t.endDate !== null && t.endDate <= dl,
-      perDayNow: now > 0 ? Math.ceil(left / now) : 0, perDayNew: next > 0 ? Math.ceil(left / next) : 0,
-    })
+    const need = scopeNeed(t, sc)
+    if (need === null) {
+      out.push({
+        // 이미 마감 전에 끝나는 계획은 그대로 둔다 (늦게 끝나는 것만 당긴다)
+        task: t, end: t.endDate, newEnd: dl, same: t.endDate !== null && t.endDate <= dl,
+        perDayNow: now > 0 ? Math.ceil(left / now) : 0, perDayNew: next > 0 ? Math.ceil(left / next) : 0,
+      })
+      continue
+    }
+    // 책 일부가 범위: 범위가 마감 전에 끝나는 속도로 나누고, 그 속도로 책 끝나는 날을 종료일로
+    const rangeLeft = Math.max(need - sumDone(recs), 0)
+    const reach = reachDate(t, recs, need, today, off)
+    const perDayNew = next > 0 ? Math.ceil(rangeLeft / next) : 0
+    const newEnd = perDayNew > 0 ? projectEnd(t, left, perDayNew, today, off) : null
+    const same = rangeLeft <= 0 || (reach !== null && reach <= dl) || !newEnd
+    out.push({ task: t, end: t.endDate, newEnd: same ? (t.endDate ?? dl) : newEnd!, same, perDayNow: now > 0 ? Math.ceil(left / now) : 0, perDayNew })
   }
   return out
 }

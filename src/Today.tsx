@@ -15,6 +15,7 @@ import { DoneChapterSheet } from './DoneChapter.tsx'
 import { BackupCard, DoneDayCard, EmptyCard, NewWeekCard, RestView, RoundCard, roundToday } from './TodayCards.tsx'
 import { GuideCard, OverCard, overDays, SuggestCard } from './Guide.tsx'
 import { buzz, SwipeRow, Toast, type ToastMsg } from './QuickLog.tsx'
+import { nextStudy } from './Stopwatch.tsx'
 import { StreakBadge } from './Streak.tsx'
 import { endedExam, ExamWrap } from './ExamWrap.tsx'
 import { ExamEdit } from './ExamEdit.tsx'
@@ -138,7 +139,7 @@ function goalText(s: State, { task, rec, expect }: Item, date: string) {
 }
 
 // ── 전체 탭 ────────────────────────────────────────────────
-function AllRows({ s, items, date, today, goTab, onEntry, say }: { s: State; items: Item[]; date: string; today: string; goTab: (k: TaskKind) => void; onEntry: (id: string) => void; say: (text: string, undo?: () => void) => void }) {
+function AllRows({ s, items, date, today, goTab, onEntry, onLog, say }: { s: State; items: Item[]; date: string; today: string; goTab: (k: TaskKind) => void; onEntry: (id: string) => void; onLog?: () => void; say: (text: string, undo?: () => void) => void }) {
   const [showDone, setShowDone] = useState(false)
   const open = items.filter((i) => i.rate < 1)
   const done = items.filter((i) => i.rate >= 1)
@@ -199,7 +200,7 @@ function AllRows({ s, items, date, today, goTab, onEntry, say }: { s: State; ite
   }
   return (
     <>
-      <div className="sec-h"><h2>오늘 목표 {items.length}개 중 <b>{done.length}개</b> 끝</h2><small>밀린 것부터</small></div>
+      <div className="sec-h"><h2>{date === today ? '오늘' : '그날'} 목표 {items.length}개 중 <b>{done.length}개</b> 끝</h2>{onLog ? <button className="chip sm log-btn" onClick={onLog}><Icon name="plus" size={14} />기록</button> : <small>밀린 것부터</small>}</div>
       <section className="plist">{open.map(row)}{open.length === 0 && items.length > 0 && <p className="empty tight">목표를 모두 채웠어요</p>}</section>
       {done.length > 0 && (
         <>
@@ -316,6 +317,8 @@ export function Today({ nav }: { nav: Nav }) {
   const expired = date === today ? s.tasks.filter((t) => !t.archived && isExpired(t, s.recs[t.id] ?? {}, today)) : []
   const [menu, setMenu] = useState<string | null>(null)
   const [entry, setEntry] = useState<string | null>(null)
+  /** '+ 기록'으로 연 시트: 앱 밖에서 한 것을 계획을 골라 기록 */
+  const [logging, setLogging] = useState(false)
   const [extend, setExtend] = useState<Task | null>(null)
   const [dayEnd, setDayEnd] = useState(false)
   const [chapterDone, setChapterDone] = useState<{ taskId: string; chapterId: string } | null>(null)
@@ -336,6 +339,15 @@ export function Today({ nav }: { nav: Nav }) {
   const find = (id: string | null) => [...active, ...resting].find((i) => i.task.id === id)
   const menuItem = find(menu)
   const entryItem = find(entry)
+  // 기록할 수 있는 계획: 분량·시간을 세는 것 (체크하는 습관·할 일은 목록에서 바로)
+  const loggable = active.filter((i) => i.task.type !== 'check')
+  const openLog = () => {
+    const next = date === today ? nextStudy(s, today) : null
+    const first = (next && loggable.find((i) => i.task.id === next.item.task.id)) ?? loggable.find((i) => i.rate < 1) ?? loggable[0]
+    if (!first) return
+    setLogging(true)
+    setEntry(first.task.id)
+  }
 
   const kindItems = (k: TaskKind) => active.filter((i) => i.task.kind === k)
   const lateTab = (k: TaskKind) => s.tasks.some((t) => t.kind === k && behindOf(s, t, today) > 0 && date === today)
@@ -370,7 +382,7 @@ export function Today({ nav }: { nav: Nav }) {
             </section>
           )}
           {s.tasks.length > 0 && active.length === 0 && <p className="empty">이 날은 계획이 없습니다.</p>}
-          {active.length > 0 && <AllRows s={s} items={active} date={date} today={today} goTab={setTab} onEntry={setEntry} say={say} />}
+          {active.length > 0 && <AllRows s={s} items={active} date={date} today={today} goTab={setTab} onEntry={setEntry} onLog={date <= today && loggable.length ? openLog : undefined} say={say} />}
           {resting.length > 0 && (
             <>
               <button className="fold" aria-expanded={showResting} onClick={() => setShowResting(!showResting)}>쉬는 계획 {resting.length}개 · {showResting ? '접기' : '펼치기'}</button>
@@ -451,7 +463,7 @@ export function Today({ nav }: { nav: Nav }) {
       <Catchup s={s} date={date} today={today} />
       {coach && <CoachPage s={s} today={today} nav={coachNav} onClose={() => setCoach(false)} />}
       {menuItem && !entryItem && <TaskMenu s={s} item={menuItem} date={date} nav={nav} onClose={() => setMenu(null)} onEntry={() => { setEntry(menuItem.task.id); setMenu(null) }} />}
-      {entryItem && <EntrySheet s={s} item={entryItem} date={date} onClose={() => setEntry(null)} onFinish={(taskId, chapterId) => setChapterDone({ taskId, chapterId })} />}
+      {entryItem && <EntrySheet key={entryItem.task.id} s={s} item={entryItem} date={date} onClose={() => { setEntry(null); setLogging(false) }} onFinish={(taskId, chapterId) => setChapterDone({ taskId, chapterId })} pick={logging ? loggable : undefined} onPick={setEntry} />}
       {chapterDone && <DoneChapterSheet taskId={chapterDone.taskId} chapterId={chapterDone.chapterId} onClose={() => setChapterDone(null)} />}
       {dayEnd && <DayEnd date={date} today={today} onClose={() => setDayEnd(false)} goTomorrow={() => { setDayEnd(false); setDate(addDays(today, 1)) }} />}
       {extend && <ExtendSheet task={extend} onClose={() => setExtend(null)} />}

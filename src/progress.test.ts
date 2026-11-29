@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { Task } from './logic.ts'
-import { emptyState, type Exam } from './model.ts'
+import { emptyState, offFor, type Exam } from './model.ts'
 import {
   avgGrade, chapterSpans, examDeadline, examProgress, fitPreview, monthStack, planEnd, planProgress, plannedBefore, projectEnd, recentPace, reviewDue, studyDaysBetween,
 } from './progress.ts'
@@ -120,4 +120,36 @@ console.log('progress tests passed')
   assert.ok(tr.min <= 30 && tr.list.length >= 1 && tr.later.length >= 1)
   assert.equal(todayReviews({ ...st, tasks: [tk], recs: {}, settings: { ...st.settings, reviewOn: false } }, '2026-11-04').list.length, 0)
   console.log('progress review ok')
+}
+
+// 책 일부만 시험 범위: 책 전체가 아니라 범위 끝나는 날로 판단한다 (15번)
+{
+  const book: Task = { ...base, id: 'r', amount: 100, endDate: '2026-11-23' } // 11/4~11/23 20일, 하루 5쪽
+  const st2 = { ...emptyState(), recs: { r: {} } }
+  const ex = (date: string, to: number, blankDays = 0): Exam => ({ ...exam(date, blankDays), scope: [{ taskId: 'r', from: 1, to }] })
+  const ok = planProgress(st2, book, today, ex('2026-11-12', 30))
+  assert.equal(ok.vsExam, 'ok') // 30쪽은 11/9에 끝, 책 전체(11/23)는 시험 뒤여도 괜찮다
+  assert.equal(ok.examEnd, '2026-11-09')
+  assert.equal(ok.rangeTo, 30)
+  assert.equal(planProgress(st2, book, today, exam('2026-11-12')).vsExam, 'late') // 범위가 책 전체면 지금처럼
+  const lt = planProgress(st2, book, today, ex('2026-11-08', 60))
+  assert.equal(lt.vsExam, 'late')
+  assert.equal(lt.needPerDay, 15) // 60쪽 / 공부일 4일(4~7일)
+  assert.equal(lt.needRangeEnd, '2026-11-07')
+  assert.equal(lt.needEnd, '2026-11-10') // '계획 바꾸기'는 책 전체도 같이 당긴다
+  // 범위를 다 했으면 늦음이 아니다
+  const st3 = { ...emptyState(), recs: { r: { '2026-11-02': rec(30, 30) } } }
+  const dn = planProgress(st3, book, today, ex('2026-11-05', 30))
+  assert.equal(dn.vsExam, 'ok')
+  assert.equal(dn.rangeDone, true)
+  // 끝나는 날 맞추기: 범위가 마감 전에 끝나는 속도로 책 종료일을 정한다
+  const fp = fitPreview({ ...st2, tasks: [book] }, ex('2026-11-08', 60), today)
+  assert.equal(fp[0].same, false)
+  assert.equal(fp[0].perDayNew, 15)
+  assert.equal(fp[0].newEnd, '2026-11-10')
+  // 비워 둘 날: 책 일부가 범위면 그 날에도 나머지 분량을 나눈다
+  const withBlank = { ...st2, exams: [ex('2026-11-12', 30, 2)] }
+  assert.equal(offFor(withBlank, book)?.('2026-11-11') ?? false, false)
+  const wholeBlank = { ...st2, exams: [{ ...exam('2026-11-12', 2), scope: [{ taskId: 'r', from: null, to: null }] }] }
+  assert.equal(offFor(wholeBlank, book)!('2026-11-11'), true)
 }

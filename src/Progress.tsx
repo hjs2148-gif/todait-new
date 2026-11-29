@@ -63,7 +63,7 @@ export function PlanBar({ s, p, tall }: { s: State; p: PlanProgress; tall?: bool
       <div className={`pwrap${showTag ? ' tagged' : ''}`}>
         {showTag && <PlanTag x={tx} text={`오늘 ${p.planned}강까지`} />}
         <div className="plec" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }} role="img" aria-label={`${t.amount}강 중 ${p.done}강 끝, 오늘 예정 ${p.planned}강`}>
-          {Array.from({ length: t.amount }, (_, i) => <span key={i} className={i === ti && showTag ? 'at' : ''} style={{ background: i < p.done ? color : i < p.planned ? stripe(color) : undefined }} />)}
+          {Array.from({ length: t.amount }, (_, i) => <span key={i} className={[i === ti && showTag ? 'at' : '', p.rangeTo !== null && i === p.rangeTo - start ? 'rend' : ''].filter(Boolean).join(' ') || undefined} style={{ background: i < p.done ? color : i < p.planned ? stripe(color) : undefined }} />)}
         </div>
       </div>
     )
@@ -88,6 +88,7 @@ export function PlanBar({ s, p, tall }: { s: State; p: PlanProgress; tall?: bool
             </span>
           )
         })}
+        {p.rangeTo !== null && p.rangeTo - start + 1 < amount && <i className="prange" style={{ left: `${((p.rangeTo - start + 1) / amount) * 100}%` }} aria-hidden="true" />}
       </div>
       {parts.length > 12 && <div className="pnums">{parts.map((c) => <span key={c.key} style={{ flex: c.len }}>{c.label}</span>)}</div>}
     </div>
@@ -97,7 +98,7 @@ export function PlanBar({ s, p, tall }: { s: State; p: PlanProgress; tall?: bool
 function statusOf(p: PlanProgress) {
   const u = p.task.unit
   if (p.task.completed) return { text: '끝냄', bad: false }
-  if (p.vsExam === 'late') return { text: '시험 뒤에 끝남', bad: true }
+  if (p.vsExam === 'late') return { text: p.rangeTo !== null ? '범위가 시험 뒤에 끝남' : '시험 뒤에 끝남', bad: true }
   if (p.behind > 0) return { text: `예정보다 ${p.behind}${u} 뒤`, bad: false }
   if (p.behind < 0) return { text: `예정보다 ${-p.behind}${u} 앞`, bad: false }
   return { text: '예정대로', bad: false }
@@ -114,15 +115,27 @@ function PlanCard({ s, p, exam, open }: { s: State; p: PlanProgress; exam: Exam 
       <div className="pc-1"><span className="pc-name"><i className="dot" style={{ background: colorOf(s, t) }} /><b>{t.name}</b></span><span className={st.bad ? 'bad strong' : 'mu'}>{st.text}</span></div>
       <div className="pc-2"><span>{where}</span><span><b>{p.done}</b> / {t.amount}{t.unit} · {pct(p.rate)}</span></div>
       <PlanBar s={s} p={p} />
-      <div className="pc-foot">
-        {p.planEnd ? (
-          <span>{p.vsExam === 'late' ? '이대로면' : '계획대로면'} <b className={p.vsExam === 'late' ? 'bad' : ''}>{md(p.planEnd)}</b> 끝</span>
-        ) : <span>끝나는 날 없음</span>}
-        <span className={p.vsExam === 'late' ? 'bad' : 'mu'}>{exam && p.planEnd && p.vsExam ? vsExamText(p.planEnd, exam) : p.paceEnd ? `지금 속도면 ${mdS(p.paceEnd)}` : ''}</span>
-      </div>
+      {exam && p.vsExam && p.rangeTo !== null ? (
+        <>
+          <div className="pc-foot">
+            {p.rangeDone ? <span>범위(~{p.rangeTo}{t.unit}) 끝냄</span>
+              : p.examEnd ? <span>범위(~{p.rangeTo}{t.unit}) {p.vsExam === 'late' ? '이대로면' : '계획대로면'} <b className={p.vsExam === 'late' ? 'bad' : ''}>{md(p.examEnd)}</b> 끝</span>
+              : <span>범위(~{p.rangeTo}{t.unit}) 끝나는 날 없음</span>}
+            <span className={p.vsExam === 'late' ? 'bad' : 'mu'}>{!p.rangeDone && p.examEnd ? vsExamText(p.examEnd, exam) : ''}</span>
+          </div>
+          <div className="pc-foot pc-whole mu"><span>{t.kind === 'lecture' ? '강의 전체' : '책 전체'} {p.planEnd ? `${md(p.planEnd)} 끝` : '끝나는 날 없음'}</span></div>
+        </>
+      ) : (
+        <div className="pc-foot">
+          {p.planEnd ? (
+            <span>{p.vsExam === 'late' ? '이대로면' : '계획대로면'} <b className={p.vsExam === 'late' ? 'bad' : ''}>{md(p.planEnd)}</b> 끝</span>
+          ) : <span>끝나는 날 없음</span>}
+          <span className={p.vsExam === 'late' ? 'bad' : 'mu'}>{exam && p.planEnd && p.vsExam ? vsExamText(p.planEnd, exam) : p.paceEnd ? `지금 속도면 ${mdS(p.paceEnd)}` : ''}</span>
+        </div>
+      )}
       {p.vsExam === 'late' && p.needPerDay && p.needEnd && (
         <div className="suggest" onClick={(e) => e.stopPropagation()}>
-          <span className="grow">하루 {p.needPerDay}{t.unit}씩 하면 <b>{md(p.needEnd)}</b>에 끝나요</span>
+          <span className="grow">하루 {p.needPerDay}{t.unit}씩 하면 <b>{md(p.rangeTo !== null && p.needRangeEnd ? p.needRangeEnd : p.needEnd)}</b>에 {p.rangeTo !== null ? '범위 끝' : '끝나요'}</span>
           <button className="chip dark" onClick={() => actions.patchTask(t.id, { endDate: p.needEnd })}>계획 바꾸기</button>
         </div>
       )}
@@ -229,7 +242,11 @@ function Detail({ s, taskId, exam, today, onBack, editTask }: { s: State; taskId
   const remaining = t.amount - p.done
   const deadline = exam && p.vsExam ? examDeadline(exam) : t.endDate
   const daysLeft = deadline && deadline >= today ? studyDaysBetween(t, today, deadline, off) : 0
-  const need = daysLeft > 0 ? remaining / daysLeft : null
+  // 책 일부만 시험 범위면 범위 끝까지 남은 양으로 판단한다
+  const ranged = !!(exam && p.vsExam && p.rangeTo !== null)
+  const target = ranged ? Math.max(p.rangeTo! - (t.startPoint ?? 1) + 1 - p.done, 0) : remaining
+  const need = daysLeft > 0 ? target / daysLeft : null
+  const judgeEnd = ranged ? p.paceExamEnd : p.paceEnd
   const f1 = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
   const diff = need !== null && p.pace !== null ? p.pace - need : null
   const spans = chapterSpans(t, recs, today, off)
@@ -240,13 +257,13 @@ function Detail({ s, taskId, exam, today, onBack, editTask }: { s: State; taskId
     { k: '오늘', d: today, cls: 'now' },
     ...(p.planEnd ? [{ k: '계획', d: p.planEnd, cls: '' }] : []),
     ...(exam ? [{ k: '시험', d: exam.date, cls: 'exam' }] : []),
-    ...(p.paceEnd ? [{ k: '지금 속도', d: p.paceEnd, cls: p.paceEnd > (deadline ?? '9999') ? 'bad' : '' }] : []),
+    ...(p.paceEnd ? [{ k: '지금 속도', d: p.paceEnd, cls: judgeEnd && judgeEnd > (deadline ?? '9999') ? 'bad' : '' }] : []),
   ]
   const lo = t.startDate
   const hi = [...marks.map((m) => m.d), t.endDate ?? today].sort().pop()!
   const span = Math.max(diffDays(lo, hi), 1)
   const x = (d: string) => (diffDays(lo, d) / span) * 100
-  const paceGap = p.paceEnd && deadline ? diffDays(deadline, p.paceEnd) : null
+  const paceGap = judgeEnd && deadline ? diffDays(deadline, judgeEnd) : null
   // 예상 완료선: 시작부터 오늘까지 누적한 양, 계획(지난 날 목표 누적 → 계획 끝)
   const fcDays = Math.max(diffDays(lo, today), 0)
   const actual: [number, number][] = [[0, 0]]
@@ -254,8 +271,8 @@ function Detail({ s, taskId, exam, today, onBack, editTask }: { s: State; taskId
   { let a = 0, e = 0
     for (let i = 0; i <= fcDays; i++) { const d = addDays(lo, i); a += recs[d]?.done ?? 0; if (d < today) e += recs[d]?.expect ?? 0; actual.push([i, Math.min(a, t.amount)]); if (d < today) planPts.push([i, Math.min(e, t.amount)]) }
     if (p.planEnd) planPts.push([diffDays(lo, p.planEnd), t.amount]) }
-  const fix = need !== null && p.pace !== null && p.paceEnd && deadline && p.paceEnd > deadline
-    ? (() => { const more = Math.max(Math.ceil(need - p.pace), 1); const end = projectEnd(t, remaining, p.pace + more, today, off); return end ? { more, end } : null })()
+  const fix = need !== null && p.pace !== null && judgeEnd && deadline && judgeEnd > deadline
+    ? (() => { const more = Math.max(Math.ceil(need - p.pace), 1); const end = projectEnd(t, target, p.pace + more, today, off); return end ? { more, end } : null })()
     : null
   // 최근 14일
   const days14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)).map((d) => ({ d, done: recs[d]?.done ?? 0, exp: recs[d]?.expect ?? 0, rest: d >= t.startDate && d < today && (recs[d]?.expect ?? 0) === 0 && !recs[d]?.done }))
@@ -280,16 +297,16 @@ function Detail({ s, taskId, exam, today, onBack, editTask }: { s: State; taskId
           <PlanBar s={s} p={p} tall />
         </section>
         <div className="wd-grid">
-          <section className="wd"><div className="wd-t">필요한 속도</div><div className="wd-num">{need === null ? '—' : f1(Math.round(need * 10) / 10)}<small> {u}/일</small></div><div className="wd-sub">{need === null ? '끝나는 날이 없어요' : `남은 ${remaining}${u} · 공부일 ${daysLeft}일`}</div></section>
+          <section className="wd"><div className="wd-t">필요한 속도</div><div className="wd-num">{need === null ? '—' : f1(Math.round(need * 10) / 10)}<small> {u}/일</small></div><div className="wd-sub">{need === null ? '끝나는 날이 없어요' : `${ranged ? `범위(~${p.rangeTo}${u})까지` : '남은'} ${target}${u} · 공부일 ${daysLeft}일`}</div></section>
           <section className="wd"><div className="wd-t">최근 7일 속도</div><div className="wd-num">{p.pace === null ? '—' : f1(Math.round(p.pace * 10) / 10)}<small> {u}/일</small></div><div className="wd-sub">{diff === null ? '기록이 쌓이면 보여요' : diff < 0 ? `하루 ${f1(Math.round(-diff * 10) / 10)}${u} 모자람` : `하루 ${f1(Math.round(diff * 10) / 10)}${u} 여유`}</div></section>
         </div>
         <section className="tcard">
-          <div className="tc-meta"><b className="big16">언제 끝날까</b>{paceGap !== null && exam && p.paceEnd && <span className={paceGap > 0 ? 'bad strong' : ''}>{vsExamText(p.paceEnd, exam)}</span>}</div>
+          <div className="tc-meta"><b className="big16">언제 끝날까</b>{paceGap !== null && exam && judgeEnd && <span className={paceGap > 0 ? 'bad strong' : ''}>{ranged ? '범위 ' : ''}{vsExamText(judgeEnd, exam)}</span>}</div>
           <ForecastChart color={color} total={t.amount} unit={u} actual={actual} plan={planPts} now={fcDays}
             paceEnd={p.paceEnd ? diffDays(lo, p.paceEnd) : null} exam={exam && p.vsExam ? diffDays(lo, exam.date) : null} examLabel={exam ? `시험 ${mdS(exam.date)}` : ''}
-            startLabel={mdS(lo)} endLabel={p.paceEnd ? mdS(p.paceEnd) : null} late={!!(p.paceEnd && deadline && p.paceEnd > deadline)} />
+            startLabel={mdS(lo)} endLabel={p.paceEnd ? mdS(p.paceEnd) : null} late={!!(judgeEnd && deadline && judgeEnd > deadline)} />
           <div className="fc-leg" aria-hidden="true"><span><i className="a" style={{ background: color }} />한 양</span><span><i className="f" style={{ borderColor: color }} />지금 속도면</span><span><i className="p" />계획{p.planEnd ? ` ${mdS(p.planEnd)} 끝` : ''}</span></div>
-          {fix && <p className="tip">하루 <b>{fix.more}{u}만 더</b> 하면 {md(fix.end)}{exam && fix.end <= examDeadline(exam) ? ', 시험 전에' : '에'} 끝나요.</p>}
+          {fix && <p className="tip">하루 <b>{fix.more}{u}만 더</b> 하면 {md(fix.end)}{exam && fix.end <= examDeadline(exam) ? ', 시험 전에' : '에'} {ranged ? '범위가 ' : ''}끝나요.</p>}
         </section>
         <section className="tcard">
           <div className="tc-meta"><b className="big16">최근 14일</b><span>하루 {u} 수{goal > 0 ? ` · 목표 ${goal}${u}` : ''}</span></div>

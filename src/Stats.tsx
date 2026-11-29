@@ -319,7 +319,7 @@ function StatsMore({ s, today, onBack }: { s: State; today: string; onBack: () =
             <div className="tc-meta"><b className="big16">언제 끝날까</b><span>{exam ? `시험 ${mdS(exam.date)}` : ''}</span></div>
             <div className="endrow head"><span /><small>계획대로</small><small>지금 속도</small></div>
             {plans.map((x) => {
-              const lateEnd = exam && x.paceEnd && x.paceEnd > exam.date
+              const lateEnd = exam && x.vsExam && x.paceExamEnd && x.paceExamEnd > exam.date // 책 일부가 범위면 범위 끝나는 날로
               return (
                 <div key={x.task.id} className="endrow">
                   <span className="grow ell"><i className="dot" style={{ background: colorOf(s, x.task) }} /> {x.task.name}</span>

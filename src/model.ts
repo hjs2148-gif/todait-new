@@ -279,14 +279,29 @@ export function migrate(raw: unknown): State {
   }
 }
 
+/** 시험 범위에서 이 계획을 끝내야 하는 양(처음부터 범위 끝까지). 범위가 계획 끝까지면 null(= 계획 전체) */
+export function scopeNeed(t: Pick<Task, 'startPoint' | 'amount'>, sc: ExamScope | null | undefined): number | null {
+  if (!sc || sc.to === null) return null
+  const start = t.startPoint ?? 1
+  const n = Math.min(sc.to, start + t.amount - 1) - start + 1
+  return n >= t.amount ? null : Math.max(n, 0)
+}
+
+/** 시험 범위 중 이 계획의 항목 (범위를 고르지 않았으면 책·인강은 전체 범위) */
+export function scopeOf(e: Exam, t: Task): ExamScope | null {
+  if (e.scope.length) return e.scope.find((x) => x.taskId === t.id) ?? null
+  return t.type === 'amount' && (t.kind === 'book' || t.kind === 'lecture') ? { taskId: t.id, from: null, to: null } : null
+}
+
 /** 시험 전에 비워 둘 날짜들 */
 export const blankDatesOf = (e: Exam) => Array.from({ length: e.blankDays }, (_, i) => addDays(e.date, -(i + 1)))
 
 /** 계획이 분량을 받지 않는 날: 멈춘 기간, 범위에 든 시험의 비워 둘 날, 전체 쉬는 날(쉬는 날에도 하는 습관은 제외) */
 export function offFor(s: Pick<State, 'exams' | 'settings'>, t: Task): OffFn | undefined {
   const blank = new Set<string>()
-  // 시험 범위를 고르지 않았으면 진행 중인 책·인강 전부가 범위 (examScope와 같은 규칙)
-  const inScope = (e: Exam) => (e.scope.length ? e.scope.some((x) => x.taskId === t.id) : t.type === 'amount' && (t.kind === 'book' || t.kind === 'lecture'))
+  // 시험 범위를 고르지 않았으면 진행 중인 책·인강 전부가 범위 (examScope와 같은 규칙).
+  // 책 일부만 범위면 비워 둘 날에도 나머지 분량을 계속 나눈다 (범위는 그 전에 끝나게 맞춘다)
+  const inScope = (e: Exam) => { const sc = scopeOf(e, t); return !!sc && scopeNeed(t, sc) === null }
   for (const e of s.exams) if (inScope(e)) for (const d of blankDatesOf(e)) blank.add(d)
   // 쉬는 날에도 하는 습관, 한 번만 하는 할 일은 전체 쉬는 날의 영향을 받지 않는다
   const rest = (t.kind === 'habit' && t.keepOnRest) || t.kind === 'todo' ? {} : s.settings.restDays

@@ -37,11 +37,13 @@ function EndLine({ s, t, today, left }: { s: State; t: Task; today: string; left
   const exam = s.exams.find((e) => e.selected) ?? null
   const p = planProgress(s, t, today, exam)
   const late = p.vsExam === 'late'
-  const tail = exam && p.planEnd && p.vsExam ? (() => { const n = diffDays(p.planEnd, exam.date); return n === 1 ? '시험 전날' : n > 0 ? `시험 ${n}일 전` : n === 0 ? '시험 당일' : `시험 ${-n}일 뒤` })() : ''
+  const ranged = p.rangeTo !== null && !!p.vsExam
+  const end = ranged ? p.examEnd : p.planEnd
+  const tail = exam && end && p.vsExam && !p.rangeDone ? (() => { const n = diffDays(end, exam.date); return n === 1 ? '시험 전날' : n > 0 ? `시험 ${n}일 전` : n === 0 ? '시험 당일' : `시험 ${-n}일 뒤` })() : ''
   return (
     <div className="bc-foot">
       <span className="mu">남은 {left}{t.unit}</span>
-      <span>{p.planEnd ? <>이대로면 <b className={late ? 'bad' : ''}>{md(p.planEnd)}</b> 끝{tail && <span className={late ? 'bad' : 'mu'}> ({tail})</span>}</> : '끝나는 날 없음'}</span>
+      <span>{ranged && p.rangeDone ? `범위(~${p.rangeTo}${t.unit}) 끝냄` : end ? <>{ranged ? `범위(~${p.rangeTo}${t.unit}) ` : ''}이대로면 <b className={late ? 'bad' : ''}>{md(end)}</b> 끝{tail && <span className={late ? 'bad' : 'mu'}> ({tail})</span>}</> : '끝나는 날 없음'}</span>
     </div>
   )
 }

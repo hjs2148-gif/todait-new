@@ -19,7 +19,7 @@ function sub(s: State, t: Task, today: string): { text: string; bad?: boolean } 
     const exam = s.exams.find((e) => e.selected) ?? null
     const p = planProgress(s, t, today, exam)
     const range = `${t.startDate > today ? `${md(t.startDate)} 시작` : `${md(t.startDate)}${t.endDate ? ` ~ ${md(t.endDate)}` : ''}`} · ${sumDone(recs)} / ${t.amount}${t.unit}`
-    return p.vsExam === 'late' ? { text: `${sumDone(recs)} / ${t.amount}${t.unit} · 시험 뒤에 끝남`, bad: true } : { text: range }
+    return p.vsExam === 'late' ? { text: `${sumDone(recs)} / ${t.amount}${t.unit} · ${p.rangeTo !== null ? '범위가 ' : ''}시험 뒤에 끝남`, bad: true } : { text: range }
   }
   if (t.kind === 'time') return { text: `매일 ${hm(t.perDay)} · ${t.endDate ? `${md(t.endDate)}까지` : '계속'}` }
   if (t.kind === 'habit') return { text: `${t.repeatEvery ? `${t.repeatEvery}일마다` : t.week.every(Boolean) ? '매일' : '요일마다'} · 연속 ${habitDays(s, t, today, 16).streak}일` }

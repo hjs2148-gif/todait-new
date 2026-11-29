@@ -155,8 +155,8 @@ export function OverCard({ s, today, list, onDone }: { s: State; today: string; 
 export function slackRows(s: State, exam: Exam, today: string) {
   const dl = examDeadline(exam)
   return s.tasks.filter((t) => t.type === 'amount' && !t.completed && !t.archived && (exam.scope.length ? exam.scope.some((x) => x.taskId === t.id) : t.kind === 'book' || t.kind === 'lecture'))
-    .map((t) => ({ t, end: planProgress(s, t, today, exam).planEnd }))
-    .filter((r): r is { t: Task; end: string } => !!r.end && sumDone(s.recs[r.t.id] ?? {}) < r.t.amount)
+    .map((t) => { const p = planProgress(s, t, today, exam); return { t, end: p.examEnd, to: p.rangeTo, open: p.rangeTo !== null ? !p.rangeDone : sumDone(s.recs[t.id] ?? {}) < t.amount } })
+    .filter((r): r is { t: Task; end: string; to: number | null; open: true } => !!r.end && r.open)
     .map((r) => ({ ...r, slack: diffDays(r.end, dl) }))
     .sort((a, b) => a.slack - b.slack)
 }
@@ -191,7 +191,7 @@ export function SlackCard({ s, exam, today }: { s: State; exam: Exam; today: str
         {rows.map((r) => (
           <button key={r.t.id} className="g-dl" onClick={() => setOpen(open === r.t.id ? null : r.t.id)} aria-expanded={open === r.t.id}>
             <span className={`dd${r.slack <= 0 ? ' z' : ''}${r.slack < 0 ? ' late' : ''}`}><small>{r.slack < 0 ? '늦음' : '여유'}</small><b>{Math.abs(r.slack)}일</b></span>
-            <span className="grow"><b className="ell">{r.t.name}</b><small>{mdKo(r.end)} 끝</small></span>
+            <span className="grow"><b className="ell">{r.t.name}</b><small>{r.to !== null ? `범위(~${r.to}${r.t.unit}) ` : ''}{mdKo(r.end)} 끝</small></span>
           </button>
         ))}
       </div>

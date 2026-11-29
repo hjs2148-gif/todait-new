@@ -21,7 +21,8 @@ const mdS = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number
 const pctS = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}`)
 const GRADE_KO = { high: '잘', mid: '절반', low: '흐릿' } as Record<string, string>
 
-const KINDS: [PeriodKind, string][] = [['week', '이번 주'], ['month', '이번 달'], ['exam', '시험까지']]
+// 이름은 실제로 세는 범위 그대로: 오늘까지 7일 · 30일 · 첫 기록부터
+const KINDS: [PeriodKind, string][] = [['week', '최근 7일'], ['month', '최근 30일'], ['exam', '처음부터']]
 const hourName = (h: number) => (h === 24 ? '자정' : h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : `${h < 18 ? '오후' : '저녁'} ${h - 12}시`)
 
 /** 날짜별 공부 시간 막대: 과목색으로 쌓되(순서는 과목 순서 고정) 고른 날만 진하게, 나머지는 연하게.
@@ -67,11 +68,11 @@ function DayBars({ s, p }: { s: State; p: Period }) {
       <div className="wlab sbl">
         {data.map((x, i) => <span key={x.g[0]} className={i === sel ? 'on' : ''}>{label(x, i)}</span>)}
       </div>
-      {data.some((x) => x.plan > 0) && <div className="sb-leg" aria-hidden="true"><span><i className="pl" />계획</span><span><i className="ac" />실제</span></div>}
+      {data.some((x) => x.plan > 0) && <div className="sb-leg" aria-hidden="true"><span><i className="pl" />계획 (예상 시간)</span><span><i className="ac" />실제</span></div>}
       {cur && (
         <div className="sb-day">
           <b>{weekly ? `${mdS(cur.g[0])} 주` : cur.g[0] === today ? '오늘' : mdS(cur.g[0])}</b>
-          {cur.plan > 0 && <span className="mu">계획 {hm(cur.plan)} 중 {Math.round((cur.sum / cur.plan) * 100)}%</span>}
+          {cur.plan > 0 && <span className="mu">예상 계획 {hm(cur.plan)} 중 {Math.round((cur.sum / cur.plan) * 100)}%</span>}
           {cur.by.length === 0 ? <span className="mu">공부 기록 없음</span> : cur.by.map(([k, v]) => <span key={k}><i style={{ background: colorFor(k) }} />{cat(k)?.name ?? '기타'} <b>{hm(v)}</b></span>)}
         </div>
       )}
@@ -87,7 +88,7 @@ function PeriodRings({ s, p, today, total, goals }: { s: State; p: Period; today
   for (const t of s.tasks) for (const c of reviewParts(t)) for (const r of c.recalls ?? []) if (r.d >= p.from && r.d <= p.to) recalled++
   const due = p.to >= today ? todayReviews(s, today).list.length : 0
   const rows = [
-    { k: '시간', c: 'var(--s-m)', f: planSec ? total / planSec : null, v: planSec ? `${hm(total)} / ${hm(planSec)}` : '계획 시간 없음' },
+    { k: '시간', c: 'var(--s-m)', f: planSec ? total / planSec : null, v: planSec ? `${hm(total)} / 예상 ${hm(planSec)}` : '계획 시간 없음' },
     { k: '목표', c: 'var(--s-k)', f: goals.rate, v: goals.total ? `${goals.done} / ${goals.total}개` : '목표 없음' },
     { k: '복습', c: 'var(--heat)', f: recalled + due ? recalled / (recalled + due) : null, v: recalled + due ? `${recalled}번 함 · 남은 ${due}단원` : '복습할 단원 없음' },
   ]
@@ -152,7 +153,7 @@ export function Stats() {
           <button className="arrow" aria-label="다음 기간" disabled={back === 0} onClick={() => setBack(back - 1)}><Icon name="right" size={20} /></button>
         </div>
         <section className="tcard" aria-label="공부 시간">
-          <div className="wd-t">{back > 0 ? '이 기간 공부' : kind === 'week' ? '이번 주 공부' : kind === 'month' ? '이번 달 공부' : '시험까지 공부'}</div>
+          <div className="wd-t">{back > 0 ? '이 기간 공부' : kind === 'week' ? '최근 7일 공부' : kind === 'month' ? '최근 30일 공부' : '첫 기록부터 공부'}</div>
           <div className="st-big"><b><Dur sec={total} /></b>{diff !== null && <span>{diff >= 0 ? '↑' : '↓'} {kind === 'week' ? '지난주' : '지난달'}보다 {hm(Math.abs(diff))}</span>}</div>
           <DayBars key={p.from + p.to} s={s} p={p} />
         </section>
@@ -207,7 +208,7 @@ export function Stats() {
         </section>
         {plans.length > 0 && (
           <section className="tcard" aria-label="계획별">
-            <div className="tc-meta"><b className="big16">계획별 {kind === 'week' ? '이번 주' : kind === 'month' ? '이번 달' : '지금까지'}</b><span>한 양 / 목표</span></div>
+            <div className="tc-meta"><b className="big16">계획별 {kind === 'week' ? '최근 7일' : kind === 'month' ? '최근 30일' : '처음부터'}</b><span>한 양 / 목표</span></div>
             {plans.map((x) => {
               const isTime = x.task.type === 'time'
               return (

@@ -131,6 +131,11 @@ export function More({ editTask, openDiary }: { editTask: (t: Task) => void; ope
           <Item icon="palette" label="과목과 색" value={`${s.categories.length}개`} onClick={() => setPage('subjects')} />
           <Item icon="restday" label="쉬는 날" value={restN ? `${restN}일` : '없음'} onClick={() => setPage('rest')} />
           <Item icon="target" label="연속 공부 기준" value={`하루 ${Math.round(s.settings.streakMinSec / 60)}분 이상`} onClick={() => setPage('streak')} />
+          <div className="mrow">
+            <Icon name="list" size={20} stroke={1.9} />
+            <span className="grow"><span className="blk mlabel">밀린 분량 알아서 나누기</span><small className="blk mu">{s.settings.autoSpread ? '못 한 분량을 남은 날에 조금씩 더해요' : '못 한 분량이 생기면 어떻게 할지 물어봐요'}</small></span>
+            <input type="checkbox" className="switch" aria-label="밀린 분량 알아서 나누기" checked={s.settings.autoSpread} onChange={() => actions.setSettings({ autoSpread: !s.settings.autoSpread })} />
+          </div>
         </section>
         <section className="tcard tight" aria-label="화면과 알림">
           <div className="mrow col">

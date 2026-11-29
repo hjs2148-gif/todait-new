@@ -113,3 +113,42 @@ export function chapterOfRetry(t: Pick<Task, 'chapters'>, r: Pick<Retry, 'where'
   const i = t.chapters.findIndex((c) => n >= c.from && n <= c.to)
   return i < 0 ? null : { no: i + 1, chapter: t.chapters[i] }
 }
+
+// ── 실력 카드 (16번 4단계): '공부함'과 따로, 며칠 뒤 다시 해서 혼자 해낸 것을 센다 ──
+
+export interface RetryStats {
+  /** 기간 안에 다시 풀어 본 횟수와 그중 혼자 해낸 횟수 */
+  tries: number
+  solo: number
+  /** 기다리는 것(다음 날짜가 오늘 뒤)과 그중 7일 안 */
+  waiting: number
+  week: number
+  /** 남긴 이유별 개수 (기간 안에 남긴 것) */
+  whys: Partial<Record<RetryWhy, number>>
+  /** 또 막힌 횟수가 많은 곳: 목차가 있으면 단원, 없으면 계획 */
+  hot: { key: string; taskId: string; label: string; stuck: number; ids: string[] }[]
+}
+
+export function retryStats(retries: Retry[], tasks: Task[], today: string, days = 30, exam?: string | null): RetryStats {
+  const from = addDays(today, -(days - 1))
+  const out: RetryStats = { tries: 0, solo: 0, waiting: 0, week: 0, whys: {}, hot: [] }
+  const hot = new Map<string, RetryStats['hot'][number]>()
+  for (const r of retries) {
+    const t = tasks.find((x) => x.id === r.taskId)
+    if (!t) continue
+    for (const x of r.tries) if (x.d >= from && x.d <= today) { out.tries++; if (x.r === 'solo') out.solo++ }
+    if (r.made >= from && r.made <= today) out.whys[r.why] = (out.whys[r.why] ?? 0) + 1
+    const due = nextRetry(r, exam)
+    if (due && due > today) { out.waiting++; if (due <= addDays(today, 7)) out.week++ }
+    const stuck = r.tries.filter((x) => x.r === 'stuck' && x.d >= from).length
+    if (!stuck) continue
+    const ch = chapterOfRetry(t, r)
+    const key = ch ? `${t.id}:${ch.chapter.id}` : t.id
+    const cur = hot.get(key) ?? { key, taskId: t.id, label: ch ? `${t.name} · ${ch.no}단원 ${ch.chapter.name}` : t.name, stuck: 0, ids: [] }
+    cur.stuck += stuck
+    cur.ids.push(r.id)
+    hot.set(key, cur)
+  }
+  out.hot = [...hot.values()].filter((h) => h.stuck >= 2).sort((a, b) => b.stuck - a.stuck).slice(0, 3)
+  return out
+}

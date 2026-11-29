@@ -158,6 +158,8 @@ function build(sc: Scene): State {
     { id: 'rt1', taskId: tasks[1].id, where: '312', why: 'guess', made: at(-3), first: T, tries: [] },
     { id: 'rt2', taskId: tasks[1].id, where: '298', why: 'wrong', made: at(-6), first: at(-3), tries: [{ d: at(-3), r: 'stuck' }], note: undefined },
     { id: 'rt3', taskId: tasks[1].id, where: '255', why: 'slow', made: at(-5), first: at(-2), tries: [{ d: at(-2), r: 'solo' }] },
+    { id: 'rt4', taskId: tasks[1].id, where: '301', why: 'wrong', made: at(-12), first: at(-9), tries: [{ d: at(-9), r: 'stuck' }, { d: at(-7), r: 'hint' }, { d: at(-4), r: 'solo' }] },
+    { id: 'rt5', taskId: tasks[1].id, where: '140', why: 'guess', made: at(-14), first: at(-11), tries: [{ d: at(-11), r: 'solo' }, { d: at(-4), r: 'solo' }] },
   ]
   if (sc.rest) s.settings.restDays = { [T]: 'spread' }
   if (sc.missYesterday) s.settings.catchupSeenOn = at(-1)

@@ -4,7 +4,7 @@ import { Icon } from './Icon.tsx'
 import { addDays, DOW_KO, dow } from './date.ts'
 import type { Task } from './logic.ts'
 import { reviewCap, reviewExam, todayReviews, type DueRetry } from './progress.ts'
-import { chapterOfRetry, firstGap, kindOf, nextRetry, RES_WORD, retryGapAfter, whereText, WHY_WORD, WHYS, type RetryRes, type RetryWhy } from './retry.ts'
+import { chapterOfRetry, firstGap, kindOf, nextRetry, RES_WORD, retryGapAfter, retryLadder, retryStats, whereText, WHY_WORD, WHYS, type Retry, type RetryRes, type RetryWhy } from './retry.ts'
 import { actions, type State } from './store.ts'
 import { Sheet } from './ui.tsx'
 import { colorOf } from './view.ts'
@@ -166,9 +166,55 @@ export function RetrySection({ s, today }: { s: State; today: string }) {
           })}
         </section>
       )}
+      <RetryStatsCard s={s} today={today} />
       {rt.later.length > 0 && <p className="rv-later">{rt.later.length}개는 하루 {reviewCap(s, today)}분을 넘어서 <b>내일 이후로 나눠요</b>. 막혔던 것부터 먼저 넣었어요.</p>}
       {run && <RetryRun s={s} list={run} today={today} onClose={() => setRun(null)} />}
     </>
   )
 }
 
+
+/** 실력 카드: 진도 %와 섞지 않고, 며칠 뒤 다시 해서 혼자 해낸 것을 센다 (최근 30일) */
+function RetryStatsCard({ s, today }: { s: State; today: string }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const exam = reviewExam(s, today)
+  const st = retryStats(s.retries, s.tasks.filter((t) => !t.archived), today, 30, exam)
+  if (!st.tries && !st.waiting && !Object.keys(st.whys).length) return null
+  const essay = s.retries.some((r) => { const t = s.tasks.find((x) => x.id === r.taskId); return t && kindOf(t) === 'essay' })
+  const whyLine = (Object.entries(st.whys) as [keyof typeof WHY_WORD, number][]).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${WHY_WORD[w]} ${n}`).join(' · ')
+  const sel = st.hot.find((h) => h.key === open)
+  return (
+    <section className="tcard rt-stats" aria-label="다시 풀기 결과">
+      <div className="tc-meta"><b>다시 풀기 결과</b><span>최근 30일</span></div>
+      <div className="rt-two">
+        <div><b>{st.solo}<small> / {st.tries}</small></b><small>{essay ? '며칠 뒤 다시 해서 혼자 해낸 것' : '며칠 뒤 다시 풀어 혼자 푼 것'}</small></div>
+        <div><b>{st.waiting}</b><small>기다리는 것{st.week ? ` · 7일 안 ${st.week}` : ''}</small></div>
+      </div>
+      {st.tries > 0 && st.tries < 5 && <small className="mu">아직 {st.tries}번이라 비율보다 개수로 봐요</small>}
+      {st.hot.map((h) => (
+        <button key={h.key} className="rt-hot" onClick={() => setOpen(h.key)}>
+          <span className="grow"><b className="blk ell">{h.label}</b><small className="blk">자주 막힌 곳 · 또 막힘 {h.stuck}번</small></span>
+          <Icon name="right" size={16} />
+        </button>
+      ))}
+      {whyLine && <div className="rt-whys"><span>남긴 이유</span><small>{whyLine}</small></div>}
+      {sel && (
+        <Sheet title={sel.label} sub={`또 막힘 ${sel.stuck}번 · 최근 30일`} onClose={() => setOpen(null)}>
+          <p className="hint">같은 곳에서 자주 막히면 문제만 다시 풀기보다, 교재의 개념 설명과 예제를 먼저 다시 보는 게 빨라요.</p>
+          <div className="tcard tight">
+            {sel.ids.map((id) => s.retries.find((r) => r.id === id)).filter((r): r is Retry => !!r).map((r) => {
+              const due = nextRetry(r, exam)
+              const l = retryLadder(r)
+              return (
+                <div key={r.id} className="rv">
+                  <span className="grow"><b className="blk ell">{whereText(r)}</b><small className="blk ell">{WHY_WORD[r.why]} · {l.count}번 풂 · 마지막 {l.lastRes ? RES_WORD[kindOf(s.tasks.find((t) => t.id === r.taskId)!)][l.lastRes] : '아직'}</small></span>
+                  <small className="rv-min">{due ? (due <= today ? '오늘' : md(due)) : '졸업'}</small>
+                </div>
+              )
+            })}
+          </div>
+        </Sheet>
+      )}
+    </section>
+  )
+}

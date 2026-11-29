@@ -9,7 +9,10 @@ import {
   bestStreak, bestWindow, datesBetween, finishedChapters, firstRecord, goalTotals, grassLevel, hourHeat, longestFocus, periodOf, planTotals,
   prevPeriod, secByDaySubject, secOn, subjectSplit, totalSec, weekdayAvg, weeklyGoalTrend, type Period, type PeriodKind,
 } from './stats.ts'
-import { hm, streakInfo } from './todayData.ts'
+import { dayStats, hm, streakInfo } from './todayData.ts'
+import { reviewParts } from './recall.ts'
+import { todayReviews } from './progress.ts'
+import { MultiRing } from './Charts.tsx'
 import { colorOf } from './view.ts'
 
 const md = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number(m)}월 ${Number(d)}일` }
@@ -29,15 +32,16 @@ function DayBars({ s, p }: { s: State; p: Period }) {
     ? Array.from({ length: Math.ceil(dates.length / 7) }, (_, i) => dates.slice(i * 7, i * 7 + 7))
     : dates.map((d) => [d])
   const order = (k: string) => { const i = s.categories.findIndex((c) => c.id === k); return i < 0 ? 999 : i }
+  const today = todayISO()
   const data = groups.map((g) => {
     const by: Record<string, number> = {}
     for (const d of g) for (const [k, v] of Object.entries(secByDaySubject(s, d))) by[k] = (by[k] ?? 0) + v
-    return { g, by: Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => order(a[0]) - order(b[0])), sum: Object.values(by).reduce((a, b) => a + b, 0) }
+    const plan = g.reduce((a, d) => a + dayStats(s, d, today).target, 0)
+    return { g, plan, by: Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => order(a[0]) - order(b[0])), sum: Object.values(by).reduce((a, b) => a + b, 0) }
   })
-  const rawMax = Math.max(...data.map((x) => x.sum), 1)
+  const rawMax = Math.max(...data.map((x) => Math.max(x.sum, x.plan)), 1)
   const stepH = Math.max(1, Math.ceil(rawMax / 3600 / 2))
   const max = Math.max(stepH * 2 * 3600, rawMax)
-  const today = todayISO()
   const todayIdx = data.findIndex((x) => x.g.includes(today))
   const [pick, setPick] = useState<number | null>(null)
   const sel = pick ?? (todayIdx >= 0 ? todayIdx : data.length - 1)
@@ -51,7 +55,8 @@ function DayBars({ s, p }: { s: State; p: Period }) {
         {[1, 2].map((k) => <span key={k} className="ax" style={{ bottom: `${((stepH * k * 3600) / max) * 100}%` }}><b>{stepH * k}시간</b></span>)}
         {data.map((x, i) => (
           <button key={x.g[0]} className={`sb${i === sel ? ' on' : ''}`} aria-label={`${mdS(x.g[0])} ${hm(x.sum)}`} aria-pressed={i === sel} onClick={() => setPick(i)}>
-            {i === sel && x.sum > 0 && !weekly && dates.length <= 14 && <small className="sv" style={{ bottom: `calc(${(x.sum / max) * 100}% + 4px)` }}>{hm(x.sum)}</small>}
+            {i === sel && x.sum > 0 && !weekly && dates.length <= 14 && <small className="sv" style={{ bottom: `calc(${(Math.max(x.sum, x.plan) / max) * 100}% + 4px)` }}>{hm(x.sum)}</small>}
+            {x.plan > 0 && <span className={`pl${x.sum >= x.plan ? ' met' : ''}`} style={{ height: `${(x.plan / max) * 100}%` }} aria-hidden="true" />}
             <span className="stk" style={{ height: `${(x.sum / max) * 100}%` }}>
               {x.by.map(([k, v]) => <i key={k} style={{ flexGrow: v, background: colorFor(k) }} />)}
             </span>
@@ -61,13 +66,39 @@ function DayBars({ s, p }: { s: State; p: Period }) {
       <div className="wlab sbl">
         {data.map((x, i) => <span key={x.g[0]} className={i === sel ? 'on' : ''}>{label(x, i)}</span>)}
       </div>
+      {data.some((x) => x.plan > 0) && <div className="sb-leg" aria-hidden="true"><span><i className="pl" />계획</span><span><i className="ac" />실제</span></div>}
       {cur && (
         <div className="sb-day">
           <b>{weekly ? `${mdS(cur.g[0])} 주` : cur.g[0] === today ? '오늘' : mdS(cur.g[0])}</b>
+          {cur.plan > 0 && <span className="mu">계획 {hm(cur.plan)} 중 {Math.round((cur.sum / cur.plan) * 100)}%</span>}
           {cur.by.length === 0 ? <span className="mu">공부 기록 없음</span> : cur.by.map(([k, v]) => <span key={k}><i style={{ background: colorFor(k) }} />{cat(k)?.name ?? '기타'} <b>{hm(v)}</b></span>)}
         </div>
       )}
     </>
+  )
+}
+
+/** 기간 요약: 시간 · 목표 · 복습을 링 세 개로 (Apple 피트니스 방식). 바깥부터 시간, 목표, 복습 */
+function PeriodRings({ s, p, today, total, goals }: { s: State; p: Period; today: string; total: number; goals: { done: number; total: number; rate: number | null } }) {
+  const days = datesBetween(p.from, p.to < today ? p.to : today)
+  const planSec = days.reduce((a, d) => a + dayStats(s, d, today).target, 0)
+  let recalled = 0
+  for (const t of s.tasks) for (const c of reviewParts(t)) for (const r of c.recalls ?? []) if (r.d >= p.from && r.d <= p.to) recalled++
+  const due = p.to >= today ? todayReviews(s, today).list.length : 0
+  const rows = [
+    { k: '시간', c: 'var(--s-m)', f: planSec ? total / planSec : null, v: planSec ? `${hm(total)} / ${hm(planSec)}` : '계획 시간 없음' },
+    { k: '목표', c: 'var(--s-k)', f: goals.rate, v: goals.total ? `${goals.done} / ${goals.total}개` : '목표 없음' },
+    { k: '복습', c: 'var(--heat)', f: recalled + due ? recalled / (recalled + due) : null, v: recalled + due ? `${recalled}번 함 · 남은 ${due}단원` : '복습할 단원 없음' },
+  ]
+  return (
+    <section className="tcard pr-card" aria-label="기간 요약">
+      <MultiRing rings={rows.map((x) => ({ frac: x.f ?? 0, color: x.c }))} label={rows.map((x) => `${x.k} ${x.f === null ? '없음' : `${Math.round(x.f * 100)}%`}`).join(', ')} />
+      <ul className="pr-list">
+        {rows.map((x) => (
+          <li key={x.k}><i style={{ background: x.c }} /><span className="k">{x.k}</span><b>{x.f === null ? '—' : `${Math.round(x.f * 100)}%`}</b><small>{x.v}</small></li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -99,6 +130,7 @@ export function Stats() {
   const cell = (d: number, h: number) => heat[d].slice(h, h + 3).reduce((a, b) => a + b, 0)
   const maxCell = Math.max(...[0, 1, 2, 3, 4, 5, 6].flatMap((d) => bins.map((h) => cell(d, h))), 1)
   const plans = planTotals(s, p, today)
+  const studied = datesBetween(p.from, p.to).filter((d) => secOn(s, d) >= 60).length
   const rowOrder = [1, 2, 3, 4, 5, 6, 0]
   const R = 22
   const C = 2 * Math.PI * R
@@ -123,14 +155,12 @@ export function Stats() {
           <div className="st-big"><b><Dur sec={total} /></b>{diff !== null && <span>{diff >= 0 ? '↑' : '↓'} {kind === 'week' ? '지난주' : '지난달'}보다 {hm(Math.abs(diff))}</span>}</div>
           <DayBars key={p.from + p.to} s={s} p={p} />
         </section>
+        <PeriodRings s={s} p={p} today={today} total={total} goals={goals} />
         <div className="wd-grid">
-          <section className="wd" aria-label="목표 달성">
-            <div className="wd-t">목표 달성 · 개수</div>
-            <div className="ringrow">
-              <b className="wd-num">{pctS(goals.rate)}<small>%</small></b>
-              <svg width="52" height="52" viewBox="0 0 56 56" aria-hidden="true"><g transform="rotate(-90 28 28)" fill="none" strokeWidth="7" strokeLinecap="round"><circle cx="28" cy="28" r={R} stroke="var(--trk)" /><circle cx="28" cy="28" r={R} stroke="var(--heat)" strokeDasharray={`${(C * (goals.rate ?? 0)).toFixed(1)} ${C.toFixed(1)}`} /></g></svg>
-            </div>
-            <div className="wd-sub">목표 {goals.total}개 중 {goals.done}개</div>
+          <section className="wd" aria-label="하루 평균">
+            <div className="wd-t">하루 평균</div>
+            <div className="wd-num">{studied ? <Dur sec={total / studied} /> : '—'}</div>
+            <div className="wd-sub">공부한 날 {studied}일 기준</div>
           </section>
           <section className="wd" aria-label="한 번에 집중">
             <div className="wd-t">한 번에 집중</div>

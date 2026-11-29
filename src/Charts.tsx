@@ -23,3 +23,22 @@ export function ExamRing({ done, planned, gone, span, label, sub, size = 124 }: 
     </svg>
   )
 }
+
+/** 멀티 링: 바깥부터 차례로. 100%를 넘으면 한 바퀴를 넘어 겹쳐 칠한다 (진하게) */
+export function MultiRing({ rings, label, size = 116 }: { rings: { frac: number; color: string }[]; label: string; size?: number }) {
+  const W = 11, G = 3
+  return (
+    <svg className="m-ring" width={size} height={size} viewBox="-58 -58 116 116" role="img" aria-label={label}>
+      {rings.map((x, i) => {
+        const r = 52 - i * (W + G)
+        return (
+          <g key={i}>
+            <circle r={r} fill="none" stroke={x.color} strokeOpacity=".16" strokeWidth={W} />
+            <Arc r={r} w={W} frac={Math.min(x.frac, 1)} color={x.color} />
+            {x.frac > 1 && <Arc r={r} w={W} frac={Math.min(x.frac - 1, 1)} color={x.color} />}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}

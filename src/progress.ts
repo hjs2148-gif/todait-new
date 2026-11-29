@@ -144,6 +144,7 @@ export function examProgress(s: Pick<State, 'tasks' | 'recs'>, exam: Exam, today
   let done = 0
   let planned = 0
   let n = 0
+  let firstDay: string | null = null
   for (const sc of scope) {
     const t = s.tasks.find((x) => x.id === sc.taskId)
     if (!t || t.type !== 'amount') continue
@@ -159,8 +160,12 @@ export function examProgress(s: Pick<State, 'tasks' | 'recs'>, exam: Exam, today
     done += Math.min(doneN, len) * w
     planned += Math.min(planN, len) * w
     n++
+    if (!firstDay || t.startDate < firstDay) firstDay = t.startDate
   }
-  return total > 0 ? { done: done / total, planned: planned / total, days: diffDays(today, exam.date), tasks: n } : null
+  // 흐른 날: 범위 계획 중 가장 먼저 시작한 날부터 시험일까지
+  const span = firstDay ? Math.max(diffDays(firstDay, exam.date), 1) : null
+  const gone = firstDay && span ? Math.min(Math.max(diffDays(firstDay, today), 0), span) : null
+  return total > 0 ? { done: done / total, planned: planned / total, days: diffDays(today, exam.date), tasks: n, span, gone } : null
 }
 
 // ── 복습 ──────────────────────────────────────────────────

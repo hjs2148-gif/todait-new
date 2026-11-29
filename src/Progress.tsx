@@ -1,4 +1,5 @@
 // 진도 탭 (RProg · RProgBook · RProgDone) 과 진도 자세히 (RDetail)
+import { ExamRing } from './Charts.tsx'
 import { RecallSheet, ReviewView } from './ReviewTab.tsx'
 import { useState } from 'react'
 import { SlackCard, slackRows } from './Guide.tsx'
@@ -139,9 +140,15 @@ function ExamCard({ s, exam, plans, reviews, today }: { s: State; exam: Exam; pl
       <div className="tc-meta"><span>{exam.name} 범위 진도 · {md(exam.date)}</span><b>{n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`}</b></div>
       {ep ? (
         <>
-          <div className="ex-big"><b>{pct(ep.done)}</b><span>예정 {pct(ep.planned)}</span><small>{gap === 0 ? '예정대로' : `${Math.abs(gap)}%p ${gap < 0 ? '뒤' : '앞'}`}</small></div>
-          <div className="ex-bar" role="img" aria-label={`범위 진도 ${pct(ep.done)}, 예정 ${pct(ep.planned)}`}><div style={{ width: pct(ep.done) }} /><i style={{ left: pct(ep.planned) }} /></div>
-          <div className="tc-meta small"><span>계획 {ep.tasks}개를 예상 공부 시간으로 합침</span><span>세로선 = 오늘 위치</span></div>
+          <div className="ex-row">
+            <ExamRing done={ep.done} planned={ep.planned} gone={ep.gone} span={ep.span} label={n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`} sub={md(exam.date)} />
+            <dl className="ex-kv">
+              <div><dt><i className="k-d" />범위 진도</dt><dd>{pct(ep.done)}</dd></div>
+              <div><dt><i className="k-p" />오늘까지 예정</dt><dd>{pct(ep.planned)} <small>{gap === 0 ? '예정대로' : `${Math.abs(gap)}%p ${gap < 0 ? '뒤' : '앞'}`}</small></dd></div>
+              {ep.span !== null && ep.gone !== null && <div><dt><i className="k-g" />지난 날</dt><dd>{ep.gone}일 <small>/ {ep.span}일</small></dd></div>}
+            </dl>
+          </div>
+          <div className="tc-meta small"><span>계획 {ep.tasks}개를 예상 공부 시간으로 합침</span></div>
         </>
       ) : <p className="tc-sub">범위에 든 계획이 없어요. 더보기 → 시험에서 범위를 고르세요.</p>}
       <div className="trio">

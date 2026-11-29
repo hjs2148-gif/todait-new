@@ -7,6 +7,7 @@ import { examDeadline, examProgress, planProgress } from './progress.ts'
 import { actions, balanceOf, offFor, planOf, windowsFor, type Exam, type State } from './store.ts'
 import { winSum, type Win } from './wizard.ts'
 import { Icon } from './Icon.tsx'
+import { ExamRing } from './Charts.tsx'
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토']
 const mdKo = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8))}일`
@@ -170,7 +171,20 @@ export function SlackCard({ s, exam, today }: { s: State; exam: Exam; today: str
     <section className="gcard g-slack" aria-label="시험까지 여유">
       <span className="g-lab">{exam.name} {mdKo(exam.date)}</span>
       <b className="g-head">D-{diffDays(today, exam.date)}{rows[0].slack < 0 ? ` · ${rows[0].t.name}이 시험 뒤에 끝나요` : rows[0].slack === 0 ? ` · ${rows[0].t.name}은 여유가 없어요` : ' · 모두 시험 전에 끝나요'}</b>
-      {(() => { const p = examProgress(s, exam, today); return p ? <span className="g-body mu">범위 진도 <b style={{ color: 'var(--ink)' }}>{Math.round(p.done * 100)}%</b> · 오늘까지 예정 {Math.round(p.planned * 100)}%</span> : null })()}
+      {(() => {
+        const p = examProgress(s, exam, today)
+        if (!p) return null
+        const gap = Math.round(p.done * 100) - Math.round(p.planned * 100)
+        return (
+          <div className="ex-row g-ex">
+            <ExamRing size={108} done={p.done} planned={p.planned} gone={p.gone} span={p.span} label={`${Math.round(p.done * 100)}%`} sub="범위 진도" />
+            <dl className="ex-kv">
+              <div><dt><i className="k-p" />오늘까지 예정</dt><dd>{Math.round(p.planned * 100)}% <small>{gap === 0 ? '예정대로' : `${Math.abs(gap)}%p ${gap < 0 ? '뒤' : '앞'}`}</small></dd></div>
+              {p.span !== null && p.gone !== null && <div><dt><i className="k-g" />지난 날</dt><dd>{p.gone}일 <small>/ {p.span}일</small></dd></div>}
+            </dl>
+          </div>
+        )
+      })()}
       {over.length > 0 && <span className="g-body">앞으로 2주 중 {over.length === 1 ? `${dayKo(over[0].date)}` : `${over.length}일`}이 가능 시간을 넘어요. 오늘 탭에서 고칠 수 있어요.</span>}
       <div className="g-list">
         {rows.map((r) => (

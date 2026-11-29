@@ -1,4 +1,5 @@
 // 예전 위젯 10종을 칸 격자 디자인으로 다시 만들고, 누르면 자세히 시트. 그리고 스마트 스택.
+import { ExamRing } from './Charts.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { addDays, diffDays, dow } from './date.ts'
 import { examFor } from './Guide.tsx'
@@ -75,7 +76,8 @@ export function ExamWidget2({ s, size, today }: { s: State; size: WidgetSize; to
       </Tile>
       {open && p && (
         <WSheet icon="exam" title={`${exam.name} 진도`} onClose={hide} big={<>{Math.round(p.done * 100)}<small>%</small></>} sub={<>D-{n} · 오늘까지 예정 {Math.round(p.planned * 100)}% · {gap === 0 ? '예정대로' : `${Math.abs(gap)}%p ${gap < 0 ? '뒤' : '앞'}`}</>}>
-          <WSec title="범위 진도">{track(true)}<div className="t-lgd2"><span><i className="d" />한 만큼</span><span><i className="p" />오늘까지 했어야 할 곳</span></div></WSec>
+          <WSec title="범위 진도"><div className="ex-row"><ExamRing done={p.done} planned={p.planned} gone={p.gone} span={p.span} label={`D-${n}`} sub={`${Number(exam.date.slice(5, 7))}월 ${Number(exam.date.slice(8))}일`} />
+            <dl className="ex-kv"><div><dt><i className="k-d" />한 만큼</dt><dd>{Math.round(p.done * 100)}%</dd></div><div><dt><i className="k-p" />오늘까지 예정</dt><dd>{Math.round(p.planned * 100)}%</dd></div>{p.span !== null && p.gone !== null && <div><dt><i className="k-g" />지난 날</dt><dd>{p.gone}일 <small>/ {p.span}일</small></dd></div>}</dl></div></WSec>
           <p className="ws-note">계획마다 며칠 여유가 있는지는 '시험까지 여유' 위젯에서 볼 수 있어요.</p>
         </WSheet>
       )}

@@ -169,7 +169,7 @@ function build(sc: Scene): State {
     if (d === T) {
       if (sc.today === 'full') return 1
       if (sc.today === 'none') return 0
-      return ({ book: 0.6, lecture: 0, time: 0.75, habit: 1, todo: 0 } as const)[t.kind] * (t.bookMode === 'workbook' ? 0 : 1)
+      return ({ book: 0.6, lecture: 0, time: 0.75, habit: 1, todo: 0, practice: 0 } as const)[t.kind] * (t.bookMode === 'workbook' ? 0 : 1)
     }
     if (sc.missYesterday && d === at(-1)) return t.kind === 'habit' ? 1 : t.kind === 'time' ? 0.4 : 0
     const p = rnd(t.id + d)

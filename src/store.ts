@@ -1,6 +1,7 @@
 // 앱 상태와 IndexedDB 저장. 서버 없이 이 기기 브라우저에만 저장된다.
 import { addRecall, syncUnits } from './recall.ts'
 import { addTry, type Retry, type RetryRes } from './retry.ts'
+import type { PracticeLog } from './practice.ts'
 import { useSyncExternalStore } from 'react'
 import { addDays, dow, todayISO } from './date.ts'
 import { applyBalance, balance } from './balance.ts'
@@ -224,6 +225,7 @@ export const actions = {
         ...s, tasks: s.tasks.filter((t) => t.id !== id), recs,
         histories: s.histories.filter((h) => h.taskId !== id),
         retries: s.retries.filter((r) => r.taskId !== id),
+        practices: s.practices.filter((l) => l.taskId !== id),
         exams: s.exams.map((e) => ({ ...e, scope: e.scope.filter((x) => x.taskId !== id) })),
         timer: s.timer?.taskId === id ? null : s.timer,
       }
@@ -258,6 +260,11 @@ export const actions = {
   /** 떠올리기 결과 기록 (흐릿·절반·잘). 다음 복습일이 이것으로 정해진다 */
   recall: (taskId: string, chapterId: string, g: Grade, date: string) =>
     setState((s) => patchChapter(s, taskId, chapterId, (c) => addRecall(c, date, g))),
+  // 실전 연습 (practice.ts): 한 회 결과를 남기고 그날을 '했음'으로
+  addPractice: (l: Omit<PracticeLog, 'id'>) =>
+    setState((s) => ({ ...patchRec(s, l.taskId, l.date, (r) => ({ ...r, checked: true })), practices: [...s.practices, { ...l, id: uid() }] })),
+  patchPractice: (id: string, p: Partial<PracticeLog>) =>
+    setState((s) => ({ ...s, practices: s.practices.map((l) => (l.id === id ? { ...l, ...p } : l)) })),
   // 다시 풀기 (retry.ts)
   addRetries: (list: Omit<Retry, 'id' | 'tries'>[]) =>
     setState((s) => (list.length ? { ...s, retries: [...s.retries, ...list.map((r) => ({ ...r, id: uid(), tries: [] }))] } : s)),

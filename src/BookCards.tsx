@@ -12,8 +12,8 @@ const md = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number(
 const mdS = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number(m)}.${Number(d)}` }
 const pct = (r: number) => `${Math.round(r * 100)}%`
 
-const KIND_ICON: Record<TaskKind, IconName> = { book: 'book', lecture: 'lecture', time: 'clock', habit: 'repeat', todo: 'today' }
-const KIND_TITLE: Record<TaskKind, string> = { book: '책 · 문제집', lecture: '인강', time: '시간', habit: '습관', todo: '할 일' }
+const KIND_ICON: Record<TaskKind, IconName> = { book: 'book', lecture: 'lecture', time: 'clock', habit: 'repeat', todo: 'today', practice: 'flag' }
+const KIND_TITLE: Record<TaskKind, string> = { book: '책 · 문제집', lecture: '인강', time: '시간', habit: '습관', todo: '할 일', practice: '실전 연습' }
 
 /** 유형 탭 머리: 아이콘 · 이름 · 개수 · 오른쪽 요약 */
 export function KindHead({ kind, count, right }: { kind: TaskKind; count: number; right?: React.ReactNode }) {

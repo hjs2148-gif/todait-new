@@ -117,7 +117,7 @@ function behindText(s: State, task: Task, today: string) {
   return b > 0 ? (task.kind === 'todo' ? '마감 지남' : `${b}${task.unit} 밀림`) : task.type === 'amount' ? '예정대로' : ''
 }
 
-const KIND_ICON = { book: 'book', lecture: 'lecture', time: 'clock', habit: 'repeat', todo: 'check' } as const
+const KIND_ICON = { book: 'book', lecture: 'lecture', time: 'clock', habit: 'repeat', todo: 'check', practice: 'flag' } as const
 /** 줄 오른쪽 숫자 하나: 남은 양 */
 const leftText = ({ task, rec, expect, rate }: Item) => {
   if (rate >= 1) return <>끝</>

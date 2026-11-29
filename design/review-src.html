@@ -1,0 +1,282 @@
+<title>Todait 디자인 검토</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
+<style>
+/* 검토 문서: 위에서 아래로 읽는다. 레퍼런스 확인 → 지금 화면 → 그래프 판정표 → 새로 넣을 그림 → 브리프와 다른 점 → 질문. 앱과 같은 색 토큰 */
+:root {
+  --bg: #f2f2f7; --sf: #ffffff; --ink: #1c1c1e; --mu: #6c6c72; --line: #e3e3e8; --trk: #ebebf0; --chip: #e5e5ea;
+  --math: #2f6fec; --eng: #9a55e0; --kor: #1f9d5c; --sci: #0e98ae; --heat: #f07a12; --heatT: #c45f0a; --bad: #d4291f; --ok: #1f9d5c;
+  --font: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000; --sf: #1c1c1e; --ink: #f5f5f7; --mu: #a1a1a8; --line: #2c2c2f; --trk: #2c2c2e; --chip: #2c2c2e;
+  --math: #5b8eff; --eng: #b98af5; --kor: #3fc67e; --sci: #3cc4d8; --heat: #ff9a3d; --heatT: #ff9f4a; --bad: #ff6b5f; --ok: #3fc67e; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #000; --sf: #1c1c1e; --ink: #f5f5f7; --mu: #a1a1a8; --line: #2c2c2f; --trk: #2c2c2e; --chip: #2c2c2e;
+  --math: #5b8eff; --eng: #b98af5; --kor: #3fc67e; --sci: #3cc4d8; --heat: #ff9a3d; --heatT: #ff9f4a; --bad: #ff6b5f; --ok: #3fc67e; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/24px var(--font); margin: 0; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 56px; }
+main { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+h1 { font-size: 26px; line-height: 34px; margin: 0 0 6px; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 19px; line-height: 26px; margin: 0 0 4px; font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: baseline; gap: 10px; }
+h2 span { font-size: 13px; color: var(--mu); font-weight: 600; }
+.lead { color: var(--mu); margin: 0; max-width: 68ch; }
+.lead b { color: var(--ink); }
+.card { background: var(--sf); border-radius: 14px; padding: 16px 18px; }
+.sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+@media (max-width: 720px) { .sum { grid-template-columns: 1fr; } }
+.sum .card b { display: block; font-size: 15px; margin-bottom: 2px; }
+.sum .card p { margin: 0; font-size: 13.5px; line-height: 21px; color: var(--mu); }
+.sum .k { font-size: 12px; font-weight: 700; color: var(--heatT); }
+/* 레퍼런스 표 */
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 20px; }
+.tbl th { text-align: left; font-size: 12px; color: var(--mu); font-weight: 600; padding: 0 10px 8px 0; white-space: nowrap; }
+.tbl td { padding: 10px 10px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.tbl td:first-child { font-weight: 700; white-space: nowrap; }
+.wrap { overflow-x: auto; }
+.st { display: inline-block; font-size: 12px; font-weight: 700; line-height: 20px; padding: 0 8px; border-radius: 6px; white-space: nowrap; }
+.st.y { background: color-mix(in srgb, var(--ok) 16%, var(--sf)); color: var(--ok); }
+.st.n { background: var(--chip); color: var(--mu); }
+.st.p { background: color-mix(in srgb, var(--heat) 16%, var(--sf)); color: var(--heatT); }
+a { color: var(--ink); text-underline-offset: 2px; }
+/* 지금 화면 */
+.shots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+@media (max-width: 900px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.shot img { width: 100%; border-radius: 12px; display: block; border: 1px solid var(--line); }
+.shot figcaption { font-size: 13px; line-height: 19px; color: var(--mu); }
+.shot figcaption b { display: block; color: var(--ink); font-size: 14px; }
+.shot .good { color: var(--ok); } .shot .gap { color: var(--heatT); }
+/* 판정표 */
+.verdict td:nth-child(2) { white-space: nowrap; }
+/* 제안 그림 */
+.props { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+@media (max-width: 900px) { .props { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .props { grid-template-columns: 1fr; } }
+.prop { display: flex; flex-direction: column; gap: 10px; }
+.prop .cap { font-size: 13px; color: var(--mu); font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.prop .cap em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--heatT); }
+.prop h3 { margin: 0; font-size: 15px; line-height: 21px; }
+.prop p { margin: 0; font-size: 13px; line-height: 19px; color: var(--mu); }
+.prop svg { display: block; width: 100%; height: auto; overflow: visible; }
+.prop svg text { font-family: var(--font); fill: var(--mu); font-size: 12px; }
+.where { font-size: 12px; line-height: 17px; color: var(--mu); border-top: 1px solid var(--line); padding-top: 8px; margin-top: auto; }
+.where b { color: var(--ink); font-weight: 600; }
+/* 다른 점 */
+.diff { display: grid; gap: 10px; margin-top: 14px; }
+.diff .card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 640px) { .diff .card { grid-template-columns: 1fr; } }
+.diff small { display: block; font-size: 12px; font-weight: 700; color: var(--mu); margin-bottom: 2px; }
+.diff p { margin: 0; font-size: 14px; line-height: 21px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+ol.q { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.seg { display: inline-flex; background: var(--line); border-radius: 9px; padding: 2px; gap: 2px; margin-top: 14px; }
+.seg button { border: 0; background: none; color: var(--ink); font: 500 13px/1 var(--font); height: 30px; padding: 0 12px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--sf); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+</style>
+
+<main>
+<header>
+  <h1>디자인 검토 · 레퍼런스와 비교</h1>
+  <p class="lead">붙여 주신 레퍼런스를 하나씩 찾아보고, 지금 Todait 화면(배포된 화면 개편 + 코치)과 나란히 놓았어요. 결론부터 말하면 <b>지금 방향(깔끔한 기본 앱 + 과목색 + 칸 채우기)은 레퍼런스와 같은 쪽</b>이라 크게 바꿀 건 없어요. 빈 곳은 <b>집중 타이머 링, 시험 카운트다운, 계획 대비 실제, 예상 완료선</b> 네 군데예요.</p>
+  <div class="seg" id="thSeg"><button data-v="" aria-pressed="true">기기 설정</button><button data-v="light" aria-pressed="false">라이트</button><button data-v="dark" aria-pressed="false">다크</button></div>
+  <div class="sum">
+    <div class="card"><span class="k">잘 되어 있는 것</span><b>오늘 링 · 히트맵 · 쌓은 막대 · 복습 사다리</b><p>레퍼런스가 권하는 핵심 그래프는 이미 거의 다 있어요. 가운데에 숫자를 넣은 원형, 과목색 통일도 맞아요.</p></div>
+    <div class="card"><span class="k">채울 것</span><b>타이머 링 · 시험 링 · 계획 대비 실제 · 예상선</b><p>집중 화면의 원이 회색뿐이고, 시험·예측은 숫자 표로만 보여요. 그림으로 바꾸면 한눈에 읽혀요.</p></div>
+    <div class="card"><span class="k">브리프와 다르게 갈 것</span><b>인디고 색 · 세 가지 스타일 비교 · 새 탭</b><p>앞에서 이미 정한 것과 부딪혀요. 아래 '브리프와 다른 점'에 이유를 적었어요.</p></div>
+  </div>
+</header>
+
+<section>
+  <h2>1. 레퍼런스 확인 <span>직접 찾아본 결과</span></h2>
+  <p class="lead">붙여 주신 다섯 개 중 <b>실제로 확인된 건 MedLog와 StudyTrack(이름만 같은 앱) 두 개</b>예요. 나머지는 같은 이름의 앱이나 작가 작품을 찾지 못했어요. 그래서 이 검토는 확인된 앱과, 잘 알려진 Apple 피트니스·건강 앱의 방식을 기준으로 했어요.</p>
+  <div class="card wrap" style="margin-top:14px">
+    <table class="tbl">
+      <thead><tr><th>레퍼런스</th><th>확인</th><th>무엇을 가져올 만한가</th></tr></thead>
+      <tbody>
+        <tr><td>MedLog</td><td><span class="st y">찾음</span></td><td>하루·30일 공부 통계와 과목별 나눔, 시험별 목표 시간 대비 공부 시간. → Todait의 <b>시험 카드에 '목표 대비'</b>를 그림으로 넣는 근거. <a href="https://apps.apple.com/us/app/-/id6751821948" target="_blank" rel="noopener">App Store</a></td></tr>
+        <tr><td>StudyTrack</td><td><span class="st p">비슷한 앱</span></td><td>Google Play에 같은 이름 앱이 있고, 시험을 주제별로 나눠 진도를 보고 최근 히트맵을 넣었다고 적혀 있어요. '연간 기록'은 확인 못 함. → 이미 있는 <b>단원 블록·잔디</b>와 같은 쪽. <a href="https://play.google.com/store/apps/details?id=studyTrack.V1" target="_blank" rel="noopener">Google Play</a></td></tr>
+        <tr><td>Punto</td><td><span class="st n">못 찾음</span></td><td>같은 이름의 공부 앱을 찾지 못했어요. 설명(원형 타이머 + 목표 달성률 + 여백)은 Focusing, StudyCircle 같은 원형 타이머 앱의 공통 모양이라 그 방식으로 참고했어요.</td></tr>
+        <tr><td>Dribbble · Next-Gen Learning</td><td><span class="st n">확인 못 함</span></td><td>원본 링크가 없어 찾지 못했어요. Dribbble 시안은 실제 앱이 아니라 콘셉트라 숫자가 맞지 않는 경우가 많아, 모양만 참고하는 게 안전해요.</td></tr>
+        <tr><td>Dribbble · Abdur Rouf</td><td><span class="st n">못 찾음</span></td><td>같은 이름 작가가 여럿인데 공부 플래너 작품은 없었어요.</td></tr>
+        <tr><td>Apple 피트니스·건강</td><td><span class="st y">익숙한 기준</span></td><td>링 세 개(서로 다른 목표를 한 그림에), 추세 화살표, '평소보다' 비교. → <b>멀티 링</b>과 <b>지난주 대비</b> 표현의 근거.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>2. 지금 화면 <span>체험 모드 '보통 날', 라이트</span></h2>
+  <div class="shots">
+    <figure class="shot"><img src="{{today}}" alt="오늘 탭: 과목색 링과 코치 버튼"><figcaption><b>오늘</b><span class="good">링 가운데 % + 과목별 시간, 시작 버튼 하나</span> — Punto·피트니스와 같은 방식.<br><span class="gap">링이 '시간'만 말해요. 분량·복습은 따로.</span></figcaption></figure>
+    <figure class="shot"><img src="{{prog}}" alt="진도 탭: 단원 블록과 빗금"><figcaption><b>진도</b><span class="good">단원 블록 + 빗금 + 꼬리표</span> — 원형보다 정확해요.<br><span class="gap">'이대로면 언제 끝나는지'는 글자뿐.</span></figcaption></figure>
+    <figure class="shot"><img src="{{stats}}" alt="통계 탭: 주간 막대와 목표 링"><figcaption><b>통계</b><span class="good">과목 쌓은 막대, 고른 날만 진하게</span>.<br><span class="gap">계획한 양과 실제 한 양을 한 그림에서 못 봐요.</span></figcaption></figure>
+    <figure class="shot"><img src="{{cal}}" alt="캘린더: 날짜 아래 과목색 막대"><figcaption><b>캘린더</b><span class="good">날짜 아래 달성 막대</span>.<br><span class="gap">작은 막대가 많아 조금 어수선해요.</span></figcaption></figure>
+    <figure class="shot"><img src="{{focus}}" alt="집중 화면: 회색 원과 시간"><figcaption><b>집중</b><span class="good">큰 숫자, 목표까지 남은 시간</span>.<br><span class="gap">원이 회색뿐이라 진행이 안 보여요.</span></figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>3. 브리프의 그래프 13가지 판정 <span>있음 · 넣기 · 안 넣기</span></h2>
+  <p class="lead">브리프 말대로 "모든 화면에 그래프를 무분별하게 쓰지 않기"가 가장 중요해요. 그래서 이미 같은 일을 하는 그림이 있으면 새로 넣지 않는 쪽으로 판정했어요.</p>
+  <div class="card wrap verdict" style="margin-top:14px">
+    <table class="tbl">
+      <thead><tr><th>그래프</th><th>판정</th><th>이유 · 어디에</th></tr></thead>
+      <tbody>
+        <tr><td>원형 진행률</td><td><span class="st y">있음</span></td><td>오늘 링(과목색 조각). 그대로.</td></tr>
+        <tr><td>멀티 링</td><td><span class="st p">넣기 · 선택</span></td><td>시간·분량·복습을 겹친 링 세 개. 오늘 링을 바꿀지, 통계 요약에만 쓸지 골라 주세요 (아래 그림 ①).</td></tr>
+        <tr><td>도넛 (과목 비중)</td><td><span class="st n">안 넣기</span></td><td>한 줄 둥근 막대로 이미 정했어요. 비율 비교는 막대가 더 정확해요.</td></tr>
+        <tr><td>조각 링 (단원)</td><td><span class="st n">안 넣기</span></td><td>단원은 길이가 다 달라서, 원보다 직선 블록이 정확해요. 지금 블록 유지.</td></tr>
+        <tr><td>방사형 막대 (요일별)</td><td><span class="st n">안 넣기</span></td><td>원 위의 막대는 길이 비교가 어려워요. 요일별 평균 막대가 있어요.</td></tr>
+        <tr><td>카운트다운 링 (시험)</td><td><span class="st p">넣기</span></td><td>시험 카드에. 지난 날과 남은 날, 범위 진도를 한 원에 (②).</td></tr>
+        <tr><td>타이머 링</td><td><span class="st p">고치기</span></td><td>집중 화면 원을 과목색으로 채우기. 5분마다 칸 (③).</td></tr>
+        <tr><td>계획 대비 실제</td><td><span class="st p">넣기</span></td><td>이번 주 막대 뒤에 '계획' 테두리 막대를 겹치기 (④).</td></tr>
+        <tr><td>스파크라인</td><td><span class="st p">넣기 · 작게</span></td><td>최근 7일 위젯(작게)에. 숫자 옆 작은 선 (⑤).</td></tr>
+        <tr><td>히트맵</td><td><span class="st y">있음</span></td><td>집중 시간대·잔디. 공부량 주황.</td></tr>
+        <tr><td>타임라인 (로드맵)</td><td><span class="st y">있음 · 일부</span></td><td>단원 블록이 그 역할. 별도 로드맵 탭은 만들지 않기.</td></tr>
+        <tr><td>쌓은 막대</td><td><span class="st y">있음</span></td><td>이번 주 막대(과목 순서 고정).</td></tr>
+        <tr><td>예상 완료선</td><td><span class="st p">넣기</span></td><td>진도 자세히에. 지금 속도로 그은 선이 시험일보다 늦는지 (⑥). 지금은 표로만 있어요.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>4. 새로 넣을 그림 <span>지금 앱 색으로 그린 예시 · 같은 데이터</span></h2>
+  <div class="props">
+    <div class="card prop">
+      <div class="cap"><span>① 멀티 링</span><em>선택</em></div>
+      <svg viewBox="0 0 300 150" role="img" aria-label="시간 61%, 분량 22%, 복습 50%">
+        <g transform="translate(75 75)">
+          <circle r="60" fill="none" stroke="var(--trk)" stroke-width="13"/><circle r="60" fill="none" stroke="var(--math)" stroke-width="13" stroke-linecap="round" stroke-dasharray="230 400" transform="rotate(-90)"/>
+          <circle r="44" fill="none" stroke="var(--trk)" stroke-width="13"/><circle r="44" fill="none" stroke="var(--kor)" stroke-width="13" stroke-linecap="round" stroke-dasharray="61 400" transform="rotate(-90)"/>
+          <circle r="28" fill="none" stroke="var(--trk)" stroke-width="13"/><circle r="28" fill="none" stroke="var(--heat)" stroke-width="13" stroke-linecap="round" stroke-dasharray="88 400" transform="rotate(-90)"/>
+        </g>
+        <g font-size="13"><circle cx="160" cy="44" r="5" fill="var(--math)"/><text x="172" y="48" style="fill:var(--ink);font-weight:700">시간 61%</text><text x="172" y="64">1시간 53분 / 3시간 7분</text>
+        <circle cx="160" cy="88" r="5" fill="var(--kor)"/><text x="172" y="92" style="fill:var(--ink);font-weight:700">목표 2 / 9개</text>
+        <circle cx="160" cy="118" r="5" fill="var(--heat)"/><text x="172" y="122" style="fill:var(--ink);font-weight:700">복습 1 / 2단원</text></g>
+      </svg>
+      <h3>시간 · 목표 · 복습을 한 그림에</h3>
+      <p>Apple 피트니스의 세 링 방식. 오늘 할 일이 셋 다 차면 끝이라는 게 바로 보여요. 대신 지금의 '과목별 시간 조각'은 빠져요.</p>
+      <div class="where">어디에: <b>오늘 링을 바꾸거나</b>, 통계 '하루 요약'에만</div>
+    </div>
+
+    <div class="card prop">
+      <div class="cap"><span>② 시험 카운트다운 링</span><em>넣기</em></div>
+      <svg viewBox="0 0 300 150" role="img" aria-label="기말고사까지 17일, 범위 진도 67%, 오늘까지 예정 79%">
+        <g transform="translate(75 75)">
+          <circle r="58" fill="none" stroke="var(--trk)" stroke-width="10"/>
+          <circle r="58" fill="none" stroke="color-mix(in srgb, var(--ink) 22%, var(--trk))" stroke-width="10" stroke-dasharray="210 400" transform="rotate(-90)"/>
+          <circle r="42" fill="none" stroke="var(--trk)" stroke-width="10"/>
+          <circle r="42" fill="none" stroke="var(--ink)" stroke-width="10" stroke-linecap="round" stroke-dasharray="177 400" transform="rotate(-90)"/>
+          <line x1="0" y1="-48" x2="0" y2="-36" stroke="var(--heat)" stroke-width="3" stroke-linecap="round" transform="rotate(284)"/>
+          <text y="2" text-anchor="middle" style="font-size:24px;font-weight:800;fill:var(--ink)">D-17</text>
+          <text y="20" text-anchor="middle">12월 12일</text>
+        </g>
+        <g font-size="13"><text x="160" y="48" style="fill:var(--ink);font-weight:700">범위 진도 67%</text><text x="160" y="64">오늘까지 예정 79% (주황 눈금)</text>
+        <text x="160" y="98" style="fill:var(--ink);font-weight:700">지난 날 23일 / 40일</text><text x="160" y="114">바깥 회색 = 흐른 시간</text></g>
+      </svg>
+      <h3>남은 날과 진도를 같이</h3>
+      <p>바깥 고리는 시간이 흐른 만큼, 안쪽은 범위 진도. 안쪽이 바깥보다 짧으면 늦은 거예요. MedLog의 '시험별 목표 대비'를 원으로.</p>
+      <div class="where">어디에: <b>진도 탭 맨 위 시험 카드</b>, 시험 진도 위젯</div>
+    </div>
+
+    <div class="card prop">
+      <div class="cap"><span>③ 집중 타이머 링</span><em>고치기</em></div>
+      <svg viewBox="0 0 300 150" role="img" aria-label="쎈 수학 18분 지남, 목표 30분">
+        <g transform="translate(150 75)">
+          <circle r="62" fill="none" stroke="var(--trk)" stroke-width="10" stroke-dasharray="30.5 2" transform="rotate(-90)"/>
+          <circle r="62" fill="none" stroke="var(--math)" stroke-width="10" stroke-dasharray="233.8 400" transform="rotate(-90)"/>
+          <circle r="62" fill="none" stroke="var(--sf)" stroke-width="12" stroke-dasharray="2 30.5" stroke-dashoffset="-30.5" transform="rotate(-90)"/>
+          <text y="-14" text-anchor="middle">쎈 수학II</text>
+          <text y="16" text-anchor="middle" style="font-size:30px;font-weight:800;fill:var(--ink)">18:24</text>
+          <text y="36" text-anchor="middle">목표까지 11분</text>
+        </g>
+      </svg>
+      <h3>과목색으로 차오르는 원</h3>
+      <p>지금은 원이 회색뿐. 목표 시간(30분)을 한 바퀴로, 5분마다 틈. 원형 타이머 앱들의 공통 모양이에요.</p>
+      <div class="where">어디에: <b>집중 화면</b> (지금 원을 그대로 바꿈)</div>
+    </div>
+
+    <div class="card prop">
+      <div class="cap"><span>④ 계획 대비 실제</span><em>넣기</em></div>
+      <svg viewBox="0 0 300 166" role="img" aria-label="이번 주 요일별 계획과 실제 공부 시간">
+        <line x1="0" x2="300" y1="122" y2="122" stroke="var(--line)"/>
+        <g id="pva"></g>
+        <rect x="186" y="152" width="10" height="10" rx="3" fill="none" stroke="var(--mu)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="200" y="161">계획</text>
+        <rect x="236" y="152" width="10" height="10" rx="3" fill="var(--math)"/><text x="250" y="161">실제</text>
+      </svg>
+      <h3>점선 = 계획, 채움 = 실제</h3>
+      <p>막대가 점선을 넘으면 계획보다 더 한 날, 모자라면 덜 한 날. 지금 주간 막대에 점선 테두리만 더하면 돼요.</p>
+      <div class="where">어디에: <b>통계 이번 주 막대</b></div>
+    </div>
+
+    <div class="card prop">
+      <div class="cap"><span>⑤ 스파크라인</span><em>작게</em></div>
+      <svg viewBox="0 0 300 150" role="img" aria-label="최근 7일 공부 시간, 오늘 1시간 53분">
+        <rect x="40" y="20" width="220" height="110" rx="16" fill="var(--bg)"/>
+        <text x="58" y="46">최근 7일</text>
+        <text x="58" y="78" style="font-size:26px;font-weight:800;fill:var(--ink)">2:18</text><text x="122" y="78">평균</text>
+        <polyline points="58,112 85,104 112,108 139,122 166,100 193,104 220,96" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="220" cy="96" r="4" fill="var(--heat)"/>
+        <text x="242" y="78" text-anchor="end" style="fill:var(--ok);font-weight:700">↑ 12%</text>
+      </svg>
+      <h3>숫자 옆에 흐름 한 줄</h3>
+      <p>작은 위젯에서 막대 7개는 빽빽해요. 선 하나와 끝 점, 지난주 대비 화살표면 충분.</p>
+      <div class="where">어디에: <b>최근 7일 위젯(작게)</b></div>
+    </div>
+
+    <div class="card prop">
+      <div class="cap"><span>⑥ 예상 완료선</span><em>넣기</em></div>
+      <svg viewBox="0 0 300 150" role="img" aria-label="지금 속도면 12월 14일 끝, 시험 12월 12일보다 이틀 늦음">
+        <line x1="20" x2="290" y1="120" y2="120" stroke="var(--line)"/>
+        <line x1="20" x2="290" y1="24" y2="24" stroke="var(--line)" stroke-dasharray="3 3"/><text x="22" y="18">480문항</text>
+        <polyline points="20,120 60,108 100,92 140,80 170,66" fill="none" stroke="var(--math)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="170" y1="66" x2="268" y2="24" stroke="var(--math)" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="20" y1="120" x2="246" y2="24" stroke="var(--mu)" stroke-width="1.5" stroke-dasharray="2 3"/>
+        <line x1="246" x2="246" y1="20" y2="124" stroke="var(--ink)" stroke-width="2"/><text x="246" y="140" text-anchor="middle" style="fill:var(--ink);font-weight:700">시험 12.12</text>
+        <circle cx="268" cy="24" r="4.5" fill="var(--bad)"/><text x="286" y="44" text-anchor="end" style="fill:var(--bad);font-weight:700">12.14</text>
+        <circle cx="170" cy="66" r="4" fill="var(--math)"/><text x="160" y="58" text-anchor="end" style="fill:var(--ink)">지금 304</text>
+      </svg>
+      <h3>지금 속도로 그은 선</h3>
+      <p>실선 = 한 양, 파선 = 이 속도로 가면, 점선 = 계획. 시험보다 늦으면 그 한 점만 빨강. 지금은 '언제 끝날까' 표로만 있어요.</p>
+      <div class="where">어디에: <b>진도 자세히</b>, 통계 '언제 끝날까'</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>5. 브리프와 다르게 갈 것 <span>앞에서 정한 것과 부딪히는 곳</span></h2>
+  <div class="diff">
+    <div class="card"><div><small>브리프</small><p><span class="sw" style="background:#4F46E5"></span>주 색 인디고 #4F46E5, 연한 보라 배경</p></div><div><small>제안</small><p>지금처럼 <b>주 색 없이 검정 + 과목색</b>. 인디고는 수학 파랑과 겹치고, 요즘 AI가 만든 화면에 가장 흔한 색이라 'AI 티'가 나요. 강조는 공부량 주황 하나로 충분해요.</p></div></div>
+    <div class="card"><div><small>브리프</small><p>A 인디고 · B 청록 벤토 · C 차콜·라임, 세 가지 스타일 쇼케이스</p></div><div><small>제안</small><p>세 스타일 비교는 <b>이미 한 번 했어요</b>(링·칸·블록 비교 → 합친 시안 → 배포). 다시 세 갈래로 나누면 되돌아가요. 대신 <b>위 ①~⑥만 골라서</b> 넣는 게 빨라요. 다크의 '차콜 + 선명한 색'은 이미 다크 모드가 그 모양이에요.</p></div></div>
+    <div class="card"><div><small>브리프</small><p>Focus · Report · Roadmap · Review 화면을 따로</p></div><div><small>제안</small><p>탭은 지금 다섯 개(오늘·진도·캘린더·통계·더보기)를 유지. 집중은 이미 전체 화면, 로드맵은 진도 탭 단원 블록, 복습은 진도 탭 복습 칸에 있어요. 탭을 늘리면 '정신 없다'가 다시 커져요.</p></div></div>
+    <div class="card"><div><small>브리프</small><p>Lucide 아이콘, /design-preview 경로</p></div><div><small>제안</small><p>아이콘은 지금 자체 아이콘 세트로 충분(굵기·크기 통일돼 있음). 시안은 지금처럼 <b>앱 밖 시안 페이지</b>로 보고, 고른 것만 앱에 넣어요. 앱 안에 경로를 만들면 배포본에 섞여요.</p></div></div>
+    <div class="card"><div><small>브리프와 같은 점</small><p>기능·데이터·배분 로직은 그대로, 색만으로 말하지 않기, 예외 상태(기록 없음·초과 달성), 단계별 진행</p></div><div><small>지금</small><p>모두 지키고 있어요. 그래프마다 숫자와 글자를 같이 쓰고, 화면 개편도 단계별로 나눠 배포했어요.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>6. 골라 주세요</h2>
+  <div class="card">
+    <ol class="q">
+      <li><b>① 멀티 링</b>: 오늘 링을 바꿀까요, 통계 요약에만 쓸까요, 안 넣을까요?</li>
+      <li><b>②~⑥</b> 중 넣을 것: 전부 / 몇 개만?</li>
+      <li>인디고 대신 지금 색(검정 + 과목색 + 주황)을 유지하는 데 동의하시나요?</li>
+    </ol>
+  </div>
+</section>
+</main>
+<script>
+// ④ 계획 대비 실제 막대: 같은 축으로 그린다 (분 → 높이)
+const P=[['목',120,130],['금',120,110],['토',90,105],['일',60,20],['월',120,95],['화',120,85],['수',150,113]];
+const max=160, base=122, yTop=14, y=m=>base-m/max*(base-yTop);
+let g=''; P.forEach(([d,p,a],i)=>{ const cx=26+i*40, w=22, x=cx-w/2;
+  g+=`<rect x="${x}" y="${y(a)}" width="${w}" height="${base-y(a)}" rx="5" fill="var(--math)" opacity="${i===6?1:.55}"/>`;
+  g+=`<rect x="${x-2}" y="${y(p)-1}" width="${w+4}" height="${base-y(p)+1}" rx="6" fill="none" stroke="var(--mu)" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+  g+=`<text x="${cx}" y="${base+14}" text-anchor="middle" style="${i===6?'fill:var(--ink);font-weight:700':''}">${d}</text>`; });
+document.getElementById('pva').innerHTML=g;
+const R=document.documentElement, el=document.getElementById('thSeg');
+el.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b)); b.dataset.v? R.setAttribute('data-theme',b.dataset.v) : R.removeAttribute('data-theme'); });
+</script>

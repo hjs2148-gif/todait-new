@@ -15,7 +15,8 @@ import { DoneChapterSheet } from './DoneChapter.tsx'
 import { BackupCard, DoneDayCard, EmptyCard, NewWeekCard, RestView, RoundCard, roundToday } from './TodayCards.tsx'
 import { GuideCard, OverCard, overDays, SuggestCard } from './Guide.tsx'
 import { buzz, SwipeRow, Toast, type ToastMsg } from './QuickLog.tsx'
-import { nextStudy } from './Stopwatch.tsx'
+import { nextStudy } from './now.ts'
+import { NowCard } from './NowCard.tsx'
 import { StreakBadge } from './Streak.tsx'
 import { endedExam, ExamWrap } from './ExamWrap.tsx'
 import { ExamEdit } from './ExamEdit.tsx'
@@ -434,6 +435,7 @@ export function Today({ nav }: { nav: Nav }) {
             <div className="two"><button className="chip dark" onClick={() => setWrap(true)}>정리하기</button><button className="chip" onClick={() => setHideEnd(true)}>나중에</button></div>
           </section>
         )}
+        {date === today && !isRest && !s.timer && s.tasks.length > 0 && <NowCard s={s} today={today} onLog={(id) => { setLogging(true); setEntry(id) }} />}
         {date === today && <BackupCard s={s} today={today} />}
         {date === today && <GuideSlot s={s} today={today} />}
         {s.tasks.length === 0 && <EmptyCard newPlan={() => nav.editTask(null)} />}

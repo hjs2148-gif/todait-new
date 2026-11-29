@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { Task } from './logic.ts'
 import { emptyState } from './model.ts'
 import { todayRetries, todayReviews } from './progress.ts'
-import { addTry, chapterOfRetry, firstGap, kindOf, nextRetry, retryGapAfter, retryLadder, retryMin, whereText, type Retry } from './retry.ts'
+import { addTry, chapterOfRetry, retryStats, firstGap, kindOf, nextRetry, retryGapAfter, retryLadder, retryMin, whereText, type Retry } from './retry.ts'
 
 const r0: Retry = { id: 'r', taskId: 'w', where: '312', why: 'guess', made: '2026-11-02', first: '2026-11-05', tries: [] }
 
@@ -76,3 +76,20 @@ assert.equal(chapterOfRetry(wb, { where: '사례 3' }), null)
   assert.equal(todayRetries(s, '2026-11-05').list.length, 0)
 }
 console.log('retry ok')
+
+// 실력 카드: 며칠 뒤 혼자 해낸 것, 기다리는 것, 자주 막힌 곳(같은 단원 또 막힘 2번 이상)
+{
+  const wb2 = { id: 'w', name: '쎈', type: 'amount', kind: 'book', unit: '문항', startPoint: 1, amount: 480, chapters: [{ id: 'c1', name: '극한', from: 1, to: 200 }, { id: 'c2', name: '적분', from: 201, to: 480 }] } as unknown as Task
+  const a = addTry(addTry({ ...r0, id: 'a', where: '312', made: '2026-11-01' }, '2026-11-04', 'stuck'), '2026-11-06', 'stuck')
+  const b = addTry({ ...r0, id: 'b', where: '20', why: 'wrong', made: '2026-11-01' }, '2026-11-04', 'solo')
+  const c = { ...r0, id: 'c', where: '330', made: '2026-11-09', first: '2026-11-12' }
+  const st = retryStats([a, b, c], [wb2], '2026-11-10')
+  assert.equal(st.tries, 3)
+  assert.equal(st.solo, 1)
+  assert.equal(st.waiting, 2) // a는 11/8에 다시 풀 차례라 이미 오늘 목록(기다리는 것 아님)
+  assert.equal(st.week, 2)
+  assert.deepEqual(st.whys, { guess: 2, wrong: 1 })
+  assert.equal(st.hot.length, 1)
+  assert.equal(st.hot[0].label, '쎈 · 2단원 적분')
+  assert.equal(st.hot[0].stuck, 2)
+}

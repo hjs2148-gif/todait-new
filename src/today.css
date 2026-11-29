@@ -341,3 +341,13 @@ input.switch:disabled { opacity: .4; }
 .entry-rows > div > span:first-child { white-space: nowrap; }
 .entry-rows input.mini { flex: none; width: 64px; }
 .entry-rows > div > input.mini:first-of-type { margin-left: auto; }
+
+/* 지금 할 한 가지 (16번 3단계) */
+.now-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; }
+.now-k { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; min-width: 0; }
+.now-k small { font-weight: 400; color: var(--mu); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.now-k .dot { flex: none; }
+.now-h { font-size: 18px; line-height: 25px; margin-top: 4px; }
+.now-s { font-size: 13px; color: var(--mu); }
+.now-b { display: flex; gap: 8px; margin-top: 10px; }
+.now-b .chip { flex: 1; height: 44px; font-size: 15px; font-weight: 700; }

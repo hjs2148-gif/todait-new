@@ -221,3 +221,15 @@
 .rt-peek small { color: var(--mu); }
 span.rt-peek.on { height: auto; padding: 8px 12px; border-radius: 10px; line-height: 19px; }
 .rt-drop { display: block; margin: 4px auto 0; font-size: 13px; color: var(--mu); }
+.rt-stats { display: flex; flex-direction: column; gap: 10px; }
+.rt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rt-two > div { background: var(--pg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rt-two b { font-size: 22px; line-height: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rt-two b small { font-size: 14px; font-weight: 500; color: var(--mu); }
+.rt-two > div > small { font-size: 12px; line-height: 16px; color: var(--mu); }
+.rt-hot { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-top: 1px solid var(--hl); background: none; color: var(--ink); font: inherit; text-align: left; }
+.rt-hot b { font-size: 14px; }
+.rt-hot small { font-size: 12px; color: var(--mu); }
+.rt-hot > svg { color: var(--mu); flex: none; }
+.rt-whys { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding-top: 8px; border-top: 1px solid var(--hl); }
+.rt-whys small { color: var(--mu); font-size: 13px; text-align: right; }

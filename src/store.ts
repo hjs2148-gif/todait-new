@@ -292,11 +292,24 @@ export const actions = {
       const tomorrow = addDays(date, 1)
       const restDays = { ...s.settings.restDays }
       const restMoves = { ...s.settings.restMoves }
+      const restPrev = { ...s.settings.restPrev }
       let next: State = s
-      // 이전에 내일로 옮긴 것을 되돌린다
+      // 이전에 내일로 옮긴 것을 되돌린다: 옮긴 양만 빼고, 원래 직접 정해 둔 내일 분량이 있었으면 그 값으로
       if (restDays[date] === 'tomorrow' && restMoves[date]) {
-        for (const id of Object.keys(restMoves[date])) next = patchTask(next, id, (t) => { const custom = { ...t.custom }; delete custom[tomorrow]; return { ...t, custom } })
+        const prev = restPrev[date] ?? {}
+        for (const [id, moved] of Object.entries(restMoves[date])) next = patchTask(next, id, (t) => {
+          const custom = { ...t.custom }
+          const now = custom[tomorrow]
+          const p = prev[id]
+          if (now === undefined) return t
+          // 옮긴 뒤 손대지 않았으면 원래대로(직접 정한 값이 없었으면 지움), 손댔으면 옮긴 양만 뺀다
+          if (p && now === p.set) { if (p.prev === null) delete custom[tomorrow]; else custom[tomorrow] = p.prev }
+          else if (p) custom[tomorrow] = Math.max(0, now - moved)
+          else delete custom[tomorrow]
+          return { ...t, custom }
+        })
         delete restMoves[date]
+        delete restPrev[date]
       }
       // 쉬는 날이 아니었을 때의 그날 몫
       const without = { ...s.settings.restDays }
@@ -306,6 +319,7 @@ export const actions = {
       else restDays[date] = way
       if (way === 'tomorrow') {
         const moves: Record<string, number> = {}
+        const prevs: Record<string, { prev: number | null; set: number }> = {}
         for (const t of next.tasks) {
           if (t.type !== 'amount' || t.archived || t.completed) continue
           const recs = next.recs[t.id] ?? {}
@@ -313,11 +327,13 @@ export const actions = {
           if (was <= 0) continue
           moves[t.id] = was
           const tom = liveExpect(t, recs, tomorrow, offFor(base, t))
+          prevs[t.id] = { prev: t.custom[tomorrow] ?? null, set: tom + was }
           next = patchTask(next, t.id, (x) => ({ ...x, custom: { ...x.custom, [tomorrow]: tom + was } }))
         }
         restMoves[date] = moves
+        restPrev[date] = prevs
       }
-      return { ...next, settings: { ...next.settings, restDays, restMoves } }
+      return { ...next, settings: { ...next.settings, restDays, restMoves, restPrev } }
     }),
   // 공부 시간 기록 (rec.sec는 합계, histories는 목록)
   // 이미 재고 있던 타이머가 있으면 먼저 기록하고 끝낸다 (어디서 시작해도 공부한 시간이 사라지지 않게)

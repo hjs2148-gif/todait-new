@@ -84,6 +84,8 @@ export interface Settings {
   /** 하루 복습에 넣을 최대 분 */
   reviewCapMin: number
   widgets: WidgetSlot[]
+  /** 프리셋으로 바꾸기 전 배치 (되돌리기용). 없으면 null */
+  myWidgets: WidgetSlot[] | null
   todayTab: TodayTab
   /** 밀린 분량 시트를 띄우지 않고 남은 날에 나눈다 */
   autoSpread: boolean
@@ -168,6 +170,7 @@ export const defaultSettings = (): Settings => ({
   reviewOn: true,
   reviewCapMin: 30,
   widgets: DEFAULT_WIDGETS.map((w) => ({ ...w })),
+  myWidgets: null,
   todayTab: 'all',
   autoSpread: false,
   catchupSeenOn: null,

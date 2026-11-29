@@ -106,3 +106,20 @@
 .sb-day span { display: inline-flex; align-items: center; gap: 5px; }
 .sb-day span b { color: var(--ink); font-weight: 600; }
 .sb-day i { width: 8px; height: 8px; border-radius: 4px; }
+/* 계획 대비 실제 */
+.sb .pl { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(62% + 6px); max-width: 36px; border: 1.5px dashed var(--mu); border-bottom: 0; border-radius: 8px 8px 0 0; pointer-events: none; }
+.sb .pl.met { border-color: color-mix(in srgb, var(--mu) 45%, transparent); }
+.sb-leg { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--mu); }
+.sb-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.sb-leg i { width: 10px; height: 10px; border-radius: 3px; }
+.sb-leg i.pl { border: 1.5px dashed var(--mu); }
+.sb-leg i.ac { background: linear-gradient(180deg, var(--s-c) 0 33%, var(--s-e) 33% 66%, var(--s-m) 66%); }
+/* 기간 요약 멀티 링 */
+.tcard.pr-card { display: flex; flex-direction: row; align-items: center; gap: 16px; }
+.m-ring { flex: none; display: block; }
+.pr-list { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: grid; gap: 8px; }
+.pr-list li { display: grid; grid-template-columns: 10px auto 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; }
+.pr-list i { width: 10px; height: 10px; border-radius: 5px; }
+.pr-list .k { font-size: 13px; color: var(--mu); }
+.pr-list b { font-size: 17px; text-align: right; }
+.pr-list small { grid-column: 2 / 4; font-size: 12px; line-height: 16px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

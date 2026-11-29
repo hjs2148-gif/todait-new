@@ -20,6 +20,7 @@ import { endedExam, ExamWrap } from './ExamWrap.tsx'
 import { ExamEdit } from './ExamEdit.tsx'
 import { ReviewLine } from './ReviewTab.tsx'
 import { openProgressView } from './Progress.tsx'
+import { CoachButton, CoachPage, IntroCard } from './Coach.tsx'
 
 export interface Nav {
   date: string
@@ -307,6 +308,7 @@ export function Today({ nav }: { nav: Nav }) {
   const s = useStore()
   const today = todayISO()
   const { date, setDate } = nav
+  const [coach, setCoach] = useState(false)
   const stats = dayStats(s, date, today)
   const { active, resting } = stats
   const tab = s.settings.todayTab
@@ -400,12 +402,14 @@ export function Today({ nav }: { nav: Nav }) {
     )
   }
 
+  const coachNav = { goProgress: nav.goProgress, editWidgets: nav.editWidgets }
   return (
     <div className="page today has-fab">
       <header className="th">
         <h1>{title}</h1>
         <div className="th-r">
           {date !== today && <button className="chip" onClick={() => setDate(today)}>오늘로</button>}
+          {date === today && <CoachButton s={s} today={today} onOpen={() => setCoach(true)} />}
         </div>
       </header>
 
@@ -421,6 +425,7 @@ export function Today({ nav }: { nav: Nav }) {
         )}
         {date === today && <BackupCard s={s} today={today} />}
         {date === today && <GuideSlot s={s} today={today} />}
+        {date === today && !isRest && <IntroCard s={s} today={today} nav={coachNav} />}
         {date === today && dow(today) === 1 && s.settings.weekCardSeen !== today && !isRest && <NewWeekCard s={s} today={today} goProgress={nav.goProgress} />}
         {allDone && !isRest && <DoneDayCard s={s} today={today} stats={stats} openDayEnd={() => setDayEnd(true)} tomorrow={() => setDate(addDays(today, 1))} />}
         {!isRest && <Widgets s={s} date={date} today={today} stats={stats} />}
@@ -444,6 +449,7 @@ export function Today({ nav }: { nav: Nav }) {
       {!isRest && <div className="tbody">{body()}</div>}
 
       <Catchup s={s} date={date} today={today} />
+      {coach && <CoachPage s={s} today={today} nav={coachNav} onClose={() => setCoach(false)} />}
       {menuItem && !entryItem && <TaskMenu s={s} item={menuItem} date={date} nav={nav} onClose={() => setMenu(null)} onEntry={() => { setEntry(menuItem.task.id); setMenu(null) }} />}
       {entryItem && <EntrySheet s={s} item={entryItem} date={date} onClose={() => setEntry(null)} onFinish={(taskId, chapterId) => setChapterDone({ taskId, chapterId })} />}
       {chapterDone && <DoneChapterSheet taskId={chapterDone.taskId} chapterId={chapterDone.chapterId} onClose={() => setChapterDone(null)} />}

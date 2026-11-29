@@ -6,6 +6,7 @@ import { Icon } from './Icon.tsx'
 import { actions, STACK_DEFAULT, useStore, WIDGET_SIZES, type WidgetId, type WidgetSize, type WidgetSlot } from './store.ts'
 import { dayStats } from './todayData.ts'
 import { renderWidget } from './widgets.tsx'
+import { PRESETS, recommendPreset, sameLayout } from './widgetPresets.ts'
 
 const INFO: Record<WidgetId, [string, string]> = {
   stack: ['스마트 스택', '한 칸에 여러 위젯을 겹쳐 넘겨요. 시간대에 맞는 장이 앞에'],
@@ -54,7 +55,13 @@ export function WidgetEdit({ onClose }: { onClose: () => void }) {
     return () => el.removeEventListener('touchmove', stop)
   }, [])
   const addable = ALL.filter((id) => !list.some((w) => w.id === id))
-  const done = () => { actions.setSettings({ widgets: list }); onClose() }
+  const orig = s.settings.widgets
+  const [usedPreset, setUsedPreset] = useState(false)
+  // 프리셋으로 바꿨다면 바꾸기 전 배치를 '내 배치'로 남겨 둔다
+  const done = () => { actions.setSettings(usedPreset && !sameLayout(orig, list) ? { widgets: list, myWidgets: orig } : { widgets: list }); onClose() }
+  const rec = recommendPreset(s, today)
+  const mine = s.settings.myWidgets
+  const pick = (slots: WidgetSlot[]) => { setSel(null); change(slots.map((x) => ({ ...x, items: x.id === 'stack' ? [...(x.items ?? STACK_DEFAULT)] : undefined }))); setUsedPreset(true) }
 
   // 자리 바뀜 애니메이션(FLIP): 바뀌기 전 자리에서 새 자리로 미끄러진다
   const snapshot = () => { prev.current = new Map([...els.current].map(([id, el]) => [id, el.getBoundingClientRect()])) }
@@ -154,6 +161,25 @@ export function WidgetEdit({ onClose }: { onClose: () => void }) {
         <button className="fp-b strong" onClick={done}>완료</button>
       </header>
       <div ref={body} className="fp-body" onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <div className="wp-h"><b>배치 고르기</b><small>고른 뒤에도 아래에서 고칠 수 있어요</small></div>
+        <div className="wp-list" role="radiogroup" aria-label="위젯 배치">
+          {PRESETS.map((p) => {
+            const on = sameLayout(list, p.slots)
+            return (
+              <button key={p.id} role="radio" aria-checked={on} className={`wp${on ? ' on' : ''}`} onClick={() => pick(p.slots)}>
+                <span className="wp-mini" aria-hidden="true">{p.slots.map((x) => <i key={x.id} className={x.size}>{INFO[x.id][0]}</i>)}</span>
+                <b>{p.name}{rec.id === p.id && <em>추천</em>}</b>
+                <small>{rec.id === p.id ? rec.why : p.desc}</small>
+              </button>
+            )
+          })}
+          {mine && !PRESETS.some((p) => sameLayout(mine, p.slots)) && (
+            <button role="radio" aria-checked={sameLayout(list, mine)} className={`wp${sameLayout(list, mine) ? ' on' : ''}`} onClick={() => pick(mine)}>
+              <span className="wp-mini" aria-hidden="true">{mine.map((x) => <i key={x.id} className={x.size}>{INFO[x.id][0]}</i>)}</span>
+              <b>내 배치</b><small>프리셋 고르기 전 배치</small>
+            </button>
+          )}
+        </div>
         <p className="fnote top">길게 눌러 옮기고, 누르면 크기를 골라요.</p>
         <div className={`wgrid edit${drag ? ' dragging' : ''}`}>
           {list.map((w) => (

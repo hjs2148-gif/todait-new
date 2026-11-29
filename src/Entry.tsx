@@ -110,17 +110,19 @@ export function EndSheet({ s, rec, tasks, onClose }: { s: State; rec: { id: stri
   const counts = !!task && (task.type === 'amount' || task.type === 'daily')
   const before = task ? sumDone(s.recs[task.id] ?? {}, rec.date) : 0
   const [done, setDone] = useState(item?.rec?.done ?? 0)
-  const [note, setNote] = useState('')
+  // 이미 적어 둔 메모가 있으면 그대로 보여 주고, 비워 두면 지우지 않는다
+  const [note, setNote] = useState(item?.rec?.note ?? '')
   const room = task && task.type === 'amount' ? Math.max(task.amount - before, 0) : Infinity
   const hasPos = !!task && task.type === 'amount' && task.startPoint !== null
   const base = hasPos ? task!.startPoint! - 1 + before : 0
   const v = Math.min(done, room)
 
   const finish = (withAmount: boolean) => {
-    if (taskId !== rec.taskId) actions.reassignHistory(rec.id, taskId)
+    if (taskId !== rec.taskId) actions.reassignHistory(rec.id, taskId, rec.sec)
     if (withAmount && task) {
       if (counts) actions.setDone(task.id, rec.date, v)
-      actions.setNote(task.id, rec.date, note)
+      const prevNote = s.recs[task.id]?.[rec.date]?.note ?? ''
+      if (note.trim() !== prevNote.trim() && (note.trim() !== '' || prevNote === '')) actions.setNote(task.id, rec.date, note.trim())
     }
     onClose()
   }
@@ -150,7 +152,7 @@ export function EndSheet({ s, rec, tasks, onClose }: { s: State; rec: { id: stri
         </div>
         {pickTask && (
           <div className="pick">{tasks.filter((i) => i.task.kind !== 'todo').map((i) => (
-            <button key={i.task.id} type="button" aria-pressed={i.task.id === taskId} className={i.task.id === taskId ? 'on' : ''} onClick={() => { setTaskId(i.task.id); setDone(i.rec?.done ?? 0); setPickTask(false) }}>{i.task.name}</button>
+            <button key={i.task.id} type="button" aria-pressed={i.task.id === taskId} className={i.task.id === taskId ? 'on' : ''} onClick={() => { setTaskId(i.task.id); setDone(i.rec?.done ?? 0); setNote(i.rec?.note ?? ''); setPickTask(false) }}>{i.task.name}</button>
           ))}</div>
         )}
         {task && counts && (
@@ -159,10 +161,14 @@ export function EndSheet({ s, rec, tasks, onClose }: { s: State; rec: { id: stri
               <span>{hasPos ? '어디까지 했나요?' : '얼마나 했나요?'}</span>
               <span className="stepper sm">
                 <button type="button" aria-label="빼기" disabled={v <= 0} onClick={() => setDone(Math.max(0, v - 1))}><Icon name="minus" size={18} /></button>
-                <span><b>{hasPos ? base + v : v}</b><small>{task.unit}</small></span>
+                <label className="step-in"><input type="number" inputMode="numeric" min={hasPos ? base : 0} max={hasPos ? base + room : room === Infinity ? undefined : room}
+                  value={hasPos ? base + v : v} aria-label={hasPos ? `어디까지 (${task.unit})` : `얼마나 (${task.unit})`}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => { const n = Number(e.target.value); if (!Number.isFinite(n)) return; setDone(Math.max(0, Math.min(room, Math.round(hasPos ? n - base : n)))) }} /><small>{task.unit}</small></label>
                 <button type="button" aria-label="더하기" disabled={v >= room} onClick={() => setDone(Math.min(room, v + 1))}><Icon name="plus" size={18} /></button>
               </span>
             </div>
+            {item!.expect > 0 && v !== Math.min(item!.expect, room) && <button type="button" className="chip goalfill" onClick={() => setDone(Math.min(item!.expect, room))}>오늘 목표만큼 ({hasPos ? `${goalTo}${task.unit}까지` : `${item!.expect}${task.unit}`})</button>}
             {showCells && <Cells from={base + 1} to={goalTo} pos={base + v} color={color} onPick={(n) => setDone(Math.max(0, n - base))} />}
             <p className="end-sum">이번에 <b>{Math.max(v - doneBefore, 0)}{task.unit}</b> · 오늘 {v} / {item!.expect}{task.unit}{item!.expect > v ? ` · ${item!.expect - v}${task.unit} 남음` : ''}</p>
           </>

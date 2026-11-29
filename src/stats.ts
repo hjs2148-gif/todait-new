@@ -2,7 +2,7 @@
 // 원칙: %에는 늘 이름을 붙인다. 여기서는 시간(초), 목표 개수(끝낸/전체), 범위 진도를 섞지 않는다.
 import { addDays, diffDays, dow } from './date.ts'
 import { futurePlan, liveExpect, rateOf, type Task } from './logic.ts'
-import { minGoalMet, offFor, type State, type TimeHistory } from './model.ts'
+import { histSec, minGoalMet, offFor, type State, type TimeHistory } from './model.ts'
 
 const visible = (t: Task, d: string) =>
   !t.archived && d >= t.startDate && (!t.endDate || d <= t.endDate) && (!t.completedDate || d <= t.completedDate)
@@ -91,7 +91,7 @@ export function goalTotals(s: State, p: Period, today: string) {
   return { total, done, rate: total ? done / total : null }
 }
 
-const dur = (h: TimeHistory) => Math.max(Math.round((h.endedAt - h.startedAt) / 1000), 0)
+const dur = (h: TimeHistory) => Math.max(Math.round(histSec(h)), 0)
 
 /** 한 번에 가장 오래 공부한 기록들 (긴 순) */
 export function longestFocus(s: State, p: Period, n = 5) {

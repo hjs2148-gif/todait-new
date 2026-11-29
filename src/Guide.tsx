@@ -1,5 +1,6 @@
 // 안내 카드: 넘치는 날(시계로 보여 주고 버튼 하나로 해결), 시험까지 여유(디데이 목록 → 달력), 필요할 때 제안.
 // 원칙: 카드 한 장 = 문장 하나 + 행동 하나. 앱이 추천하고 사용자는 확인만. 시간은 시각("밤 11시 10분")이나 "1시간 10분"으로.
+import { histSec } from './model.ts'
 import { useMemo, useState, type ReactNode } from 'react'
 import { addDays, diffDays, dow } from './date.ts'
 import { liveExpect, secPerUnit, sumDone, type Task } from './logic.ts'
@@ -252,7 +253,7 @@ export function suggestions(s: State, today: string): Sug[] {
     const hist = s.histories.filter((h) => h.date >= since && h.date < today)
     if (hist.length && diffDays(hist.reduce((a, h) => (h.date < a ? h.date : a), today), today) >= 14) {
       const sum = [0, 0, 0, 0, 0, 0, 0]
-      for (const h of hist) sum[dow(h.date)] += (h.endedAt - h.startedAt) / 60000
+      for (const h of hist) sum[dow(h.date)] += histSec(h) / 60
       let best: { d: number; avg: number; cur: number } | null = null
       for (let d = 0; d < 7; d++) {
         const avg = Math.round(sum[d] / 4 / 30) * 30

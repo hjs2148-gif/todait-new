@@ -1,4 +1,5 @@
 // 통계 (RStats) 와 자세한 통계 (RStatsMore)
+import { histSec } from './model.ts'
 import { Dur } from './ui.tsx'
 import { useState } from 'react'
 import { Icon } from './Icon.tsx'
@@ -118,7 +119,7 @@ export function Stats() {
   const diff = kind === 'exam' ? null : total - totalSec(s, prev)
   const goals = goalTotals(s, p, today)
   const focus = s.histories.filter((h) => h.date >= p.from && h.date <= p.to && h.endedAt > h.startedAt)
-  const avgFocus = focus.length ? focus.reduce((a, h) => a + (h.endedAt - h.startedAt) / 1000, 0) / focus.length : 0
+  const avgFocus = focus.length ? focus.reduce((a, h) => a + histSec(h), 0) / focus.length : 0
   const longest = longestFocus(s, p, 1)[0]
   const chs = finishedChapters(s, p)
   const st = streakInfo(s, today, s.settings.streakMinSec)

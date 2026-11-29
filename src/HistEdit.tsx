@@ -1,4 +1,5 @@
 // 지난 기록 고치기 (RHistEdit). 캘린더에서 날짜를 고르고 계획을 누르면 열린다.
+import { histSec } from './model.ts'
 import { Dur } from './ui.tsx'
 import { useState } from 'react'
 import { Stepper } from './Entry.tsx'
@@ -96,7 +97,7 @@ export function HistEdit({ date, taskId, onBack, onPick }: { date: string; taskI
             <div key={h.id} className="hrow">
               <span className="grow">{clock(h.startedAt)} ~ {clock(h.endedAt)}</span>
               <small>{h.manual ? '직접 넣음' : '스톱워치'}</small>
-              <b>{Math.round((h.endedAt - h.startedAt) / 60000)}분</b>
+              <b>{Math.round(histSec(h) / 60)}분</b>
               <button className="x" aria-label="이 기록 지우기" onClick={() => actions.deleteHistory(h.id)}><Icon name="close" size={14} /></button>
             </div>
           ))}

@@ -32,7 +32,9 @@ export interface Exam {
 export interface Diary { id: string; date: string; taskId: string | null; body: string; photoIds: string[]; timestamp: number }
 
 /** 공부 시간 한 덩어리. manual = 직접 넣은 시간 */
-export interface TimeHistory { id: string; taskId: string; date: string; startedAt: number; endedAt: number; manual?: boolean }
+export interface TimeHistory { id: string; taskId: string; date: string; startedAt: number; endedAt: number; manual?: boolean; /** 멈춘 시간이 있었을 때 실제 공부한 초 (없으면 끝 − 시작) */ sec?: number }
+/** 기록 한 번의 공부한 초 */
+export const histSec = (h: TimeHistory) => h.sec ?? (h.endedAt - h.startedAt) / 1000
 
 /** 스톱워치. pausedAt이 있으면 멈춘 상태, pausedMs는 지금까지 멈춰 있던 시간 */
 export interface Timer { taskId: string; date: string; startedAt: number; pausedAt?: number; pausedMs?: number }

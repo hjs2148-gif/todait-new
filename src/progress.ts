@@ -1,6 +1,7 @@
 // 진도 탭·진도 자세히가 쓰는 계산. React·IndexedDB와 무관해 node 테스트에서 바로 쓴다.
 // 원칙: %에는 늘 이름을 붙인다. 여기 숫자는 모두 "범위 진도"(분량 기준, 계획끼리는 예상 공부 시간 비중).
 import { ladder, nextDue, reviewParts } from './recall.ts'
+import { nextRetry, retryLadder, retryMin, type Retry } from './retry.ts'
 import { addDays, diffDays, dow } from './date.ts'
 import { doneInRange, futurePlan, secPerUnit, sumDone, type Chapter, type Grade, type OffFn, type Recs, type Task } from './logic.ts'
 import { offFor, scopeNeed, scopeOf, type Exam, type State } from './model.ts'
@@ -241,21 +242,55 @@ export function reviewCap(s: Pick<State, 'exams' | 'settings'>, today: string) {
   return Math.round(s.settings.reviewCapMin * boost)
 }
 
-/** 오늘 넣을 복습: 하루 상한(분)까지만. 오늘 이미 한 복습 시간은 상한에서 뺀다. 넘치는 것은 later */
-export function todayReviews(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exams'>, today: string) {
-  const empty = { list: [] as DueReview[], later: [] as DueReview[], min: 0, doneToday: 0, doneMin: 0 }
+export interface DueRetry { retry: Retry; task: Task; due: string; days: number; min: number; step: number; stuckRun: number; lastRes: Retry['tries'][number]['r'] | null }
+
+/** 오늘(까지) 다시 풀 것: 하루 복습 상한 안에서 먼저 넣는다(구체적인 문제라서). 또 막힌 것 → 처음 → 오래 밀린 순.
+ *  단원 떠올리기를 꺼도 다시 풀기는 학생이 직접 남긴 것이라 그대로 나온다 */
+export function todayRetries(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exams' | 'retries'>, today: string) {
+  const exam = reviewExam(s, today)
+  const list: DueRetry[] = []
+  const later: DueRetry[] = []
+  let doneToday = 0
+  let doneMin = 0
+  const all: DueRetry[] = []
+  for (const r of s.retries ?? []) {
+    const t = s.tasks.find((x) => x.id === r.taskId)
+    if (!t || t.archived) continue
+    const recs = s.recs[t.id] ?? {}
+    if (r.tries.some((x) => x.d === today)) { doneToday++; doneMin += retryMin(t, recs) }
+    const due = nextRetry(r, exam)
+    if (!due || due > today) continue
+    const l = retryLadder(r)
+    all.push({ retry: r, task: t, due, days: diffDays(due, today), min: retryMin(t, recs), step: l.step, stuckRun: l.stuckRun, lastRes: l.lastRes })
+  }
+  const rank = (x: DueRetry) => (x.lastRes === 'stuck' ? 0 : x.lastRes === null ? 1 : 2)
+  all.sort((a, b) => rank(a) - rank(b) || a.due.localeCompare(b.due) || a.retry.made.localeCompare(b.retry.made))
+  const cap = Math.max(0, reviewCap(s, today) - doneMin)
+  let sum = 0
+  for (const x of all) {
+    if ((list.length === 0 && doneToday === 0) || sum + x.min <= cap) { list.push(x); sum += x.min } else later.push(x)
+  }
+  return { list, later, min: sum, doneToday, doneMin }
+}
+
+/** 오늘 넣을 복습: 하루 상한(분)까지만. 다시 풀기를 먼저 넣고 남은 만큼 단원 떠올리기. 오늘 이미 한 복습 시간은 상한에서 뺀다. 넘치는 것은 later.
+ *  min·list는 단원 떠올리기, retry는 다시 풀기, allMin은 둘을 합친 오늘 복습 분 */
+export function todayReviews(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exams'> & { retries?: Retry[] }, today: string) {
+  const retry = todayRetries({ ...s, retries: s.retries ?? [] }, today)
+  const empty = { list: [] as DueReview[], later: [] as DueReview[], min: 0, doneToday: 0, doneMin: 0, retry, allMin: retry.min }
   if (!s.settings.reviewOn) return empty
   const tasks = s.tasks.filter((t) => !t.archived)
   let doneToday = 0
   let doneMin = 0
   for (const t of tasks) for (const c of reviewParts(t)) if (c.recalls?.some((r) => r.d === today)) { doneToday++; doneMin += reviewMin(t, c, s.recs[t.id] ?? {}) }
   const all = reviewDue(tasks, today, reviewExam(s, today)).map((r) => ({ ...r, min: reviewMin(r.task, r.chapter, s.recs[r.task.id] ?? {}) }))
-  const cap = Math.max(0, reviewCap(s, today) - doneMin)
+  const cap = Math.max(0, reviewCap(s, today) - doneMin - retry.min - retry.doneMin)
   let sum = 0
   for (const r of all) {
-    if ((empty.list.length === 0 && doneToday === 0) || sum + r.min <= cap) { empty.list.push(r); sum += r.min } else empty.later.push(r)
+    // 다시 풀기도 없고 오늘 한 것도 없으면 하나는 꼭 넣는다
+    if ((empty.list.length === 0 && doneToday === 0 && retry.list.length === 0 && retry.doneToday === 0) || sum + r.min <= cap) { empty.list.push(r); sum += r.min } else empty.later.push(r)
   }
-  return { ...empty, min: sum, doneToday, doneMin }
+  return { ...empty, min: sum, doneToday, doneMin, allMin: sum + retry.min }
 }
 
 /** 앞으로 n일 동안 날마다 복습할 단원 수 (오늘 넘친 것은 내일에 더한다) */

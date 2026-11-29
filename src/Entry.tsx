@@ -8,6 +8,7 @@ import { actions, type State } from './store.ts'
 import { hm } from './todayData.ts'
 import { Sheet } from './ui.tsx'
 import { colorOf, type Item } from './view.ts'
+import { RetryAdd, useRetryDraft } from './RetryUI.tsx'
 
 const GRADES: [Grade, string][] = [['high', '상'], ['mid', '중'], ['low', '하']]
 
@@ -88,6 +89,7 @@ export function EntrySheet({ s, item, date, onClose, onFinish, pick, onPick }: {
   const [wrong, setWrong] = useState(item.rec?.wrong ?? 0)
   const [mins, setMins] = useState<number | null>(null)
   const isTime = task.type === 'time'
+  const rd = useRetryDraft(s, task, date)
   const v = Math.min(done, room)
   const pos = base + v
   const color = colorOf(s, task)
@@ -105,6 +107,7 @@ export function EntrySheet({ s, item, date, onClose, onFinish, pick, onPick }: {
   const save = () => {
     if (!isTime) actions.setDone(task.id, date, v)
     if (mins) addManualTime(task.id, date, mins)
+    rd.save()
     // 이미 적어 둔 메모는 비워 둬도 지우지 않는다 (스톱워치 기록 시트와 같은 규칙)
     if (note.trim() || !item.rec?.note) actions.setNote(task.id, date, note.trim())
     if (isWork) actions.setScore(task.id, date, right, wrong)
@@ -120,6 +123,7 @@ export function EntrySheet({ s, item, date, onClose, onFinish, pick, onPick }: {
       {isTime ? (<>
         <div className="entry-sub">오늘 목표 {hm(expect)} · 지금까지 {hm(item.rec?.sec ?? 0)}</div>
         <TimePick mins={mins} onChange={setMins} need />
+        <RetryAdd d={rd} date={date} />
         <div className="entry-rows"><label className="note"><Icon name="pencil" size={18} /><input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="헷갈린 것이나 다음에 할 것 한 줄" aria-label="메모" /></label></div>
         <button className="primary" disabled={!mins} onClick={save}>기록하기</button>
       </>) : (<>
@@ -144,6 +148,7 @@ export function EntrySheet({ s, item, date, onClose, onFinish, pick, onPick }: {
         {curChapter && <div><span>{chapterNo}단원 이해도</span><small>단원을 끝내면</small><span className="grades off" aria-hidden="true"><i>상</i><i>중</i><i>하</i></span></div>}
         <label className="note"><Icon name="pencil" size={18} /><input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="헷갈린 것이나 다음에 할 것 한 줄" aria-label="메모" /></label>
       </div>
+      <RetryAdd d={rd} date={date} wrong={isWork && wrong > (item.rec?.wrong ?? 0) ? wrong - (item.rec?.wrong ?? 0) : undefined} />
       <button className="primary" onClick={save}>{pick ? '기록하기' : '저장'}</button>
       </>)}
     </Sheet>
@@ -166,8 +171,11 @@ export function EndSheet({ s, rec, tasks, onClose }: { s: State; rec: { id: stri
   const base = hasPos ? task!.startPoint! - 1 + before : 0
   const v = Math.min(done, room)
 
+  // 다시 볼 것: 고른 계획이 바뀌어도 저장할 때의 계획으로 남긴다 (계획을 못 찾으면 스톱워치 계획)
+  const rd = useRetryDraft(s, task, rec.date)
   const finish = (withAmount: boolean) => {
     if (taskId !== rec.taskId) actions.reassignHistory(rec.id, taskId, rec.sec)
+    rd.save()
     if (withAmount && task) {
       if (counts) actions.setDone(task.id, rec.date, v)
       const prevNote = s.recs[task.id]?.[rec.date]?.note ?? ''
@@ -224,6 +232,7 @@ export function EndSheet({ s, rec, tasks, onClose }: { s: State; rec: { id: stri
         )}
       </section>
       <div className="entry-rows"><label className="note"><Icon name="pencil" size={18} /><input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="한 줄 메모 (선택)" aria-label="메모" /></label></div>
+      {task && <RetryAdd d={rd} date={rec.date} />}
       {rec.date === todayISO() && <EndRecall s={s} today={rec.date} />}
       <div className="two">
         <button type="button" className="ghost" onClick={() => finish(false)}>시간만 저장</button>

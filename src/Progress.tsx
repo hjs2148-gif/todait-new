@@ -391,7 +391,7 @@ export function Progress({ editTask }: { editTask: (t: Task | null) => void }) {
         {view === 'doing' && <StackCard s={s} today={today} />}
         <div role="tablist" aria-label="보기" className="segs">
           <button role="tab" aria-selected={view === 'doing'} className={view === 'doing' ? 'on' : ''} onClick={() => setView('doing')}>진행 중 {doing.length}</button>
-          <button role="tab" aria-selected={view === 'review'} className={view === 'review' ? 'on' : ''} onClick={() => setView('review')}>복습{tr.list.length > 0 && <span className="rv-badge">{tr.list.length}</span>}</button>
+          <button role="tab" aria-selected={view === 'review'} className={view === 'review' ? 'on' : ''} onClick={() => setView('review')}>복습{tr.list.length + tr.retry.list.length > 0 && <span className="rv-badge">{tr.list.length + tr.retry.list.length}</span>}</button>
           <button role="tab" aria-selected={view === 'done'} className={view === 'done' ? 'on' : ''} onClick={() => setView('done')}>끝낸 것 {done.length}</button>
         </div>
         {view === 'doing' ? (

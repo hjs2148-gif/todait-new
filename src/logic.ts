@@ -52,6 +52,8 @@ export type OffFn = (date: string) => boolean
 export interface Task {
   /** 목차 없는 책·인강의 떠올리기 구간 (자동으로 나눔, recall.ts syncUnits) */
   units?: Chapter[]
+  /** 다시 풀기의 이유·결과 이름: 문제형 / 답안형 (없으면 이름으로 짐작, retry.ts kindOf) */
+  retryKind?: 'problem' | 'essay'
   id: string
   name: string
   /** amount: 전체 분량을 기간에 나눠 하는 계획 / daily: 매일 일정 분량 / time: 매일 목표 시간 / check: 했는지만 체크 */

@@ -61,7 +61,7 @@ export function dayStats(s: State, date: string, today: string): DayStats {
   let remain = 0
   for (const i of active) { target += targetSec(s, i); remain += remainSec(s, i) }
   // 오늘은 남은 복습 시간도 더한다 ("이대로면 ○시 끝"·남은 공부·시간 줄이 같은 계산을 쓴다)
-  const reviewSec = date === today && !(date in s.settings.restDays) ? todayReviews(s, today).min * 60 : 0
+  const reviewSec = date === today && !(date in s.settings.restDays) ? todayReviews(s, today).allMin * 60 : 0
   remain += reviewSec
   const sec = daySec(s, date)
   return {

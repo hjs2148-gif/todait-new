@@ -153,6 +153,12 @@ function build(sc: Scene): State {
   tasks.forEach((t, i) => { t.order = i; t.createdAt = new Date(t.startDate).getTime() })
   s.tasks = tasks
   s.exams = [{ id: 'e1', name: '2학기 기말고사', date: at(17), selected: true, blankDays: 2, scope: [], fitEnd: false }]
+  // 다시 풀기: 사흘 전 남긴 쎈 문제 둘(하나는 또 막혔던 것), 다음 주에 다시 볼 것 하나
+  s.retries = [
+    { id: 'rt1', taskId: tasks[1].id, where: '312', why: 'guess', made: at(-3), first: T, tries: [] },
+    { id: 'rt2', taskId: tasks[1].id, where: '298', why: 'wrong', made: at(-6), first: at(-3), tries: [{ d: at(-3), r: 'stuck' }], note: undefined },
+    { id: 'rt3', taskId: tasks[1].id, where: '255', why: 'slow', made: at(-5), first: at(-2), tries: [{ d: at(-2), r: 'solo' }] },
+  ]
   if (sc.rest) s.settings.restDays = { [T]: 'spread' }
   if (sc.missYesterday) s.settings.catchupSeenOn = at(-1)
 

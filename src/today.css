@@ -351,3 +351,10 @@ input.switch:disabled { opacity: .4; }
 .now-s { font-size: 13px; color: var(--mu); }
 .now-b { display: flex; gap: 8px; margin-top: 10px; }
 .now-b .chip { flex: 1; height: 44px; font-size: 15px; font-weight: 700; }
+
+/* 쉬는 날 미리 보기 */
+.rest-pv { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin: 10px 0 12px; border-radius: 14px; background: var(--pg); }
+.rest-pv-r { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rest-pv-r > span { font-size: 14px; font-weight: 700; }
+.rest-pv-r small { font-size: 13px; line-height: 18px; color: var(--ink); }
+.rest-pv > small { font-size: 12px; }

@@ -10,7 +10,7 @@ import { habitDays, hm, KIND_NAME } from './todayData.ts'
 import { colorOf } from './view.ts'
 
 const md = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number(m)}.${Number(d)}` }
-const KIND_ORDER: TaskKind[] = ['book', 'lecture', 'time', 'habit', 'todo']
+const KIND_ORDER: TaskKind[] = ['book', 'lecture', 'practice', 'time', 'habit', 'todo']
 const OPEN = -148
 
 function sub(s: State, t: Task, today: string): { text: string; bad?: boolean } {
@@ -21,6 +21,7 @@ function sub(s: State, t: Task, today: string): { text: string; bad?: boolean } 
     const range = `${t.startDate > today ? `${md(t.startDate)} 시작` : `${md(t.startDate)}${t.endDate ? ` ~ ${md(t.endDate)}` : ''}`} · ${sumDone(recs)} / ${t.amount}${t.unit}`
     return p.vsExam === 'late' ? { text: `${sumDone(recs)} / ${t.amount}${t.unit} · ${p.rangeTo !== null ? '범위가 ' : ''}시험 뒤에 끝남`, bad: true } : { text: range }
   }
+  if (t.kind === 'practice' && t.practice) return { text: `${t.practice.fixed ? `${t.week.map((on, d) => (on ? '일월화수목금토'[d] : '')).join('')}요일${t.practice.at !== null ? ` ${String(Math.floor(t.practice.at / 60)).padStart(2, '0')}:${String(t.practice.at % 60).padStart(2, '0')}` : ''}` : `주 ${t.practice.perWeek}회`} · ${t.practice.min}분 · ${t.practice.result === 'essay' ? '답안' : '점수'}` }
   if (t.kind === 'time') return { text: `매일 ${hm(t.perDay)} · ${t.endDate ? `${md(t.endDate)}까지` : '계속'}` }
   if (t.kind === 'habit') return { text: `${t.repeatEvery ? `${t.repeatEvery}일마다` : t.week.every(Boolean) ? '매일' : '요일마다'} · 연속 ${habitDays(s, t, today, 16).streak}일` }
   return { text: t.completed ? `${md(t.completedDate ?? t.startDate)} 끝` : t.due === today || t.startDate === today ? '오늘까지' : `${md(t.due ?? t.startDate)}까지` }

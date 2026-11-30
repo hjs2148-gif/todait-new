@@ -270,6 +270,24 @@ export function suggestions(s: State, today: string): Sug[] {
       }
     }
   }
+  // 5. 시험 2주 전: 요일을 정하지 않은 실전 연습을 이번 주에 1회 더 (원하면만)
+  if (exam && exam.date > today && diffDays(today, exam.date) <= 14) {
+    const sun = addDays(today, 6 - ((dow(today) + 6) % 7))
+    for (const t of live) {
+      if (t.kind !== 'practice' || !t.practice || t.practice.fixed) continue
+      const key = `prac+:${t.id}:${sun}`
+      if (s.settings.suggested[key]) continue
+      const recs = s.recs[t.id] ?? {}
+      // 이번 주 남은 날 중 실전 연습이 없는 첫날 (오늘은 빼고)
+      let day: string | null = null
+      for (let d = addDays(today, 1); d <= sun; d = addDays(d, 1)) if (t.custom[d] === undefined && liveExpect(t, recs, d, offFor(s, t)) === 0) { day = d; break }
+      if (!day) continue
+      const d = day
+      out.push({ key, lab: `${t.name} · 시험 D-${diffDays(today, exam.date)}`, head: '시험 2주 전이에요. 실전을 한 번 더 볼까요?', body: `시험 직전엔 시험과 같은 조건의 연습이 가장 도움이 돼요. ${DOW[dow(d)]}요일에 ${t.practice.min}분 한 회를 더 넣어요.`,
+        acts: [['괜찮아요', answer(key), 's'], [`${DOW[dow(d)]}요일에 넣기`, () => { actions.setCustom(t.id, d, 1); answer(key)() }, 'p']] })
+      break
+    }
+  }
   return out
 }
 /** 오늘 탭: 제안은 하루에 한 장 (오늘 이미 하나에 답했으면 내일) */

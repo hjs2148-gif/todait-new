@@ -27,6 +27,9 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
   const [sel, setSel] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [weekOpen, setWeekOpen] = useState(false)
+  // 실전 연습 설정 (17번)
+  const [pr, setPr] = useState(live.practice ?? null)
+  const atText = (m: number | null) => (m === null ? '' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
   // 날짜별 분량도 '저장'을 눌러야 저장한다 (취소하면 그대로). 그 전까지는 아래 미리 보기에 바로 반영
   const [custom, setCustom] = useState(live.custom)
 
@@ -34,7 +37,7 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
   const off = offFor(s, live)
   /** 고치는 중인 값을 넣은 계획: 달력·하루 분량·막대가 저장 전에도 바로 따라 바뀐다 */
   const draft: Task = {
-    ...live, custom, startDate, week, repeatEvery: live.repeatEvery ? every || live.repeatEvery : live.repeatEvery,
+    ...live, custom, ...(pr ? { practice: pr } : {}), startDate, week, repeatEvery: live.repeatEvery ? every || live.repeatEvery : live.repeatEvery,
     endDate: live.kind === 'todo' ? startDate : endDate || null,
     ...(live.type === 'time' ? { perDay: (hours ?? 0) * 3600 + (mins ?? 0) * 60 } : {}),
   }
@@ -83,6 +86,14 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
     if (live.repeatEvery) patch.repeatEvery = every
     if (isTime) patch.perDay = (hours ?? 0) * 3600 + (mins ?? 0) * 60
     if (live.kind === 'todo') patch.due = due || null
+    if (pr) {
+      if (!(pr.min > 0)) return setError('한 번에 몇 분인지 입력해주세요')
+      if (pr.fixed && !week.some(Boolean)) return setError('요일을 선택해주세요')
+      const per = pr.fixed ? week.filter(Boolean).length : pr.perWeek
+      if (!(per >= 1 && per <= 7)) return setError('주 몇 회인지 1~7로 입력해주세요')
+      patch.practice = { ...pr, perWeek: per }
+      if (!pr.fixed) patch.week = [true, true, true, true, true, true, true]
+    }
     actions.patchTask(live.id, patch)
     onClose()
   }
@@ -96,7 +107,21 @@ export function PlanEdit({ task, onClose }: { task: Task; onClose: () => void })
         <Row label="시작"><DateText value={startDate} onChange={(v) => v && setStartDate(v)} label="시작일" /></Row>
         {live.kind !== 'todo' && <Row label="끝"><DateText value={endDate} min={startDate} onChange={setEndDate} label="종료일" empty="계속" />{examNote && <small className="mu nowrap">{examNote}</small>}<Icon name="right" size={16} /></Row>}
         {live.kind === 'todo' && <Row label="마감일"><DateText value={due} onChange={setDue} label="마감일" empty="없음" /></Row>}
-        {live.kind !== 'todo' && (live.repeatEvery
+        {pr && (
+          <>
+            <Row label="한 번에"><span className="two-in"><Num value={pr.min} onChange={(v) => setPr({ ...pr, min: v ?? 0 })} min={1} /><span>분</span></span></Row>
+            {pr.result === 'score' && <Row label="문항 수"><Num value={pr.items} onChange={(v) => setPr({ ...pr, items: v })} min={1} placeholder="—" /></Row>}
+            <Row label="자주">
+              <span className="seg mini" role="radiogroup" aria-label="요일">
+                <button role="radio" aria-checked={!pr.fixed} className={!pr.fixed ? 'on' : ''} onClick={() => setPr({ ...pr, fixed: false })}>주 N회</button>
+                <button role="radio" aria-checked={pr.fixed} className={pr.fixed ? 'on' : ''} onClick={() => { setPr({ ...pr, fixed: true, at: pr.at ?? 600 }); if (week.every(Boolean)) setWeek([false, false, false, false, false, false, true]) }}>요일·시각 고정</button>
+              </span>
+            </Row>
+            {!pr.fixed && <Row label="주 몇 회"><span className="two-in"><Num value={pr.perWeek} onChange={(v) => setPr({ ...pr, perWeek: v ?? 0 })} min={1} /><span>회</span></span></Row>}
+            {pr.fixed && <Row label="시각"><input type="time" value={atText(pr.at)} onChange={(e) => { const m = e.target.value.match(/^(\d{1,2}):(\d{2})$/); setPr({ ...pr, at: m ? Number(m[1]) * 60 + Number(m[2]) : null }) }} aria-label="시작 시각" /></Row>}
+          </>
+        )}
+        {live.kind !== 'todo' && !(pr && !pr.fixed) && (live.repeatEvery
           ? <Row label="며칠마다"><Num value={every} onChange={setEvery} min={2} /></Row>
           : <>
               <button className="frow btn" onClick={() => setWeekOpen(!weekOpen)} aria-expanded={weekOpen}><span className="fl">요일</span><span className="grow">{weekText(week)}</span><Icon name="right" size={16} /></button>

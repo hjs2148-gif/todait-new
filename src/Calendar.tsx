@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { HistEdit } from './HistEdit.tsx'
 import { Icon } from './Icon.tsx'
 import { addDays, dow, fmtDate, parse, toISO, todayISO, DOW_KO } from './date.ts'
-import { actions, useStore, type RestWay } from './store.ts'
+import { actions, useStore, type RestWay, type State } from './store.ts'
+import { RestPreview } from './RestPreview.tsx'
 import { chapterStartsOn, dayGoals, dayRows, datesBetween, secByDaySubject, secOn } from './stats.ts'
 import { hm } from './todayData.ts'
 import { reviewCounts, upcomingReviews } from './progress.ts'
@@ -56,7 +57,7 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
 
   // 복습: 날짜별 단원 수, 앞으로 2주 안에 몰리는 날
   const rv = reviewCounts(s, today, first, last)
-  const heavy = s.settings.reviewOn ? upcomingReviews(s, today, 14).find((d) => d.count >= 6) : undefined
+  const heavy = upcomingReviews(s, today, 14).find((d) => d.count >= 6)
   // 미래 날짜는 오늘 탭과 같은 계산(앞으로의 계획)으로 보여 준다
   const rows = sel > today
     ? itemsOn(s, sel, today).active.map((i) => ({ task: i.task, expect: i.expect, done: 0, sec: 0, checked: false, rate: 0 }))
@@ -94,14 +95,14 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
                   <span className="n">{Number(d.slice(8))}</span>
                   {rest ? <em>쉼</em> : d <= today && rate !== null ? <DayBar rate={rate} subj={subj(d)} /> : <span className="cbar2 off" />}
                   {starts.length > 0 && <u style={{ background: colorOf(s, starts[0]) }} aria-label="단원 시작" />}
-                  {(rv[d] ?? 0) > 0 && <span className="rdots" aria-label={`복습 ${rv[d]}단원`}>{Array.from({ length: Math.min(3, Math.ceil(rv[d] / 2)) }, (_, k) => <i key={k} />)}</span>}
+                  {(rv[d] ?? 0) > 0 && <span className="rdots" aria-label={`복습 ${rv[d]}개`}>{Array.from({ length: Math.min(3, Math.ceil(rv[d] / 2)) }, (_, k) => <i key={k} />)}</span>}
                 </button>
               )
             })}
           </div>
-          <div className="cal2-leg"><span><i className="b" />막대 길이 = 그날 목표 달성 · 색 = 공부한 과목</span><span><i className="b gray" />75% 미만은 연하게</span><span><u />단원 시작</span>{Object.keys(rv).length > 0 && <span><i className="rd" />복습 (점 하나 = 1~2단원)</span>}</div>
+          <div className="cal2-leg"><span><i className="b" />막대 길이 = 그날 목표 달성 · 색 = 공부한 과목</span><span><i className="b gray" />75% 미만은 연하게</span><span><u />단원 시작</span>{Object.keys(rv).length > 0 && <span><i className="rd" />복습·다시 풀기 (점 하나 = 1~2개)</span>}</div>
         </section>
-        {heavy && <section className="tcard rv-heavy"><b>{fmtDate(heavy.date)}에 복습 {heavy.count}단원이 몰려요</b><small>하루 상한을 넘는 단원은 다음 날로 나눠서 넣어요. 진도 탭 복습 칸에서 상한을 바꿀 수 있어요.</small></section>}
+        {heavy && <section className="tcard rv-heavy"><b>{fmtDate(heavy.date)}에 복습 {heavy.count}개가 몰려요</b><small>하루 상한을 넘는 것은 다음 날로 나눠서 넣어요. 진도 탭 복습 칸에서 상한을 바꿀 수 있어요.</small></section>}
         <div className="trio3">
           <section className="tcard"><b><Dur sec={monthSec} /></b><small>{m}월 공부</small></section>
           <section className="tcard"><b>{gt ? `${Math.round((gd / gt) * 100)}%` : '—'}</b><small>평균 달성</small></section>
@@ -109,7 +110,7 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
         </div>
         <div className="sec-h">
           <h2>{fmtDate(sel)}</h2>
-          <small>{selRest ? '쉬는 날' : sel <= today ? `${hm(secOn(s, sel))} 공부${selGoals.total ? ` · 목표 ${selGoals.done}/${selGoals.total}` : ''}` : `예정 · 목표 ${shown.length}개`}{rv[sel] ? ` · 복습 ${rv[sel]}단원${sel > today ? ' 예정' : ''}` : ''}</small>
+          <small>{selRest ? '쉬는 날' : sel <= today ? `${hm(secOn(s, sel))} 공부${selGoals.total ? ` · 목표 ${selGoals.done}/${selGoals.total}` : ''}` : `예정 · 목표 ${shown.length}개`}{rv[sel] ? ` · 복습 ${rv[sel]}개${sel > today ? ' 예정' : ''}` : ''}</small>
         </div>
         <section className="tcard tight">
           {main.length === 0 && <p className="empty tight">{selRest ? '쉬는 날이에요. 이날 몫은 다른 날로 옮겨졌어요.' : '계획이 없는 날이에요.'}</p>}
@@ -129,22 +130,23 @@ export function Calendar({ goTo }: { goTo: (date: string) => void }) {
             ? <button className="chip" onClick={() => actions.setRestDay(sel, null)}>쉬는 날 취소</button>
             : <button className="chip" onClick={() => setRestAsk(true)}>쉬는 날로</button>)}
         </div>
-        {restAsk && <RestAsk date={sel} n={rows.filter((r) => r.expect > 0 && r.task.type === 'amount').length} onClose={() => setRestAsk(false)} />}
+        {restAsk && <RestAsk s={s} date={sel} today={today} onClose={() => setRestAsk(false)} />}
       </div>
     </div>
   )
 }
 
 /** 캘린더에서 고른 날을 쉬는 날로: 그날 몫을 남은 날에 나눌지, 다음 날로 넘길지 */
-function RestAsk({ date, n, onClose }: { date: string; n: number; onClose: () => void }) {
+function RestAsk({ s, date, today, onClose }: { s: State; date: string; today: string; onClose: () => void }) {
   const [way, setWay] = useState<RestWay>('spread')
   return (
     <Sheet title={`${fmtDate(date)} 쉬는 날로`} onClose={onClose}>
-      <p className="hint">{n > 0 ? `이 날 분량이 있는 계획 ${n}개의 몫을 옮겨요.` : '이 날은 옮길 분량이 없어요.'} 쉬는 날에도 연속 공부는 끊기지 않아요.</p>
+      <p className="hint">이 날 몫을 다른 날로 옮겨요. 쉬는 날에도 연속 공부는 끊기지 않아요.</p>
       <div className="seg" role="radiogroup" aria-label="옮기는 방법">
         <button role="radio" aria-checked={way === 'spread'} className={way === 'spread' ? 'on' : ''} onClick={() => setWay('spread')}>남은 날에 나누기</button>
         <button role="radio" aria-checked={way === 'tomorrow'} className={way === 'tomorrow' ? 'on' : ''} onClick={() => setWay('tomorrow')}>다음 날로</button>
       </div>
+      <RestPreview s={s} date={date} way={way} today={today} />
       <button className="primary" onClick={() => { actions.setRestDay(date, way); onClose() }}>쉬는 날로 정하기</button>
     </Sheet>
   )

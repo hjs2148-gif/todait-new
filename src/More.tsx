@@ -8,6 +8,7 @@ import { notifySupported, requestNotify } from './notify.ts'
 import { Plans } from './Plans.tsx'
 import { actions, downloadBackup, importBackup, requestPersist, resetAll, SUBJECTS, subjectVar, uid, useStore, type Category, type RestWay } from './store.ts'
 import { Field, Sheet } from './ui.tsx'
+import { RestPreview } from './RestPreview.tsx'
 import { WidgetEdit } from './WidgetEdit.tsx'
 
 function CategorySheet({ cat, onClose }: { cat: Category | null; onClose: () => void }) {
@@ -42,6 +43,7 @@ function RestSheet({ onClose }: { onClose: () => void }) {
         <button role="radio" aria-checked={way === 'spread'} className={way === 'spread' ? 'on' : ''} onClick={() => setWay('spread')}>남은 날에 나누기</button>
         <button role="radio" aria-checked={way === 'tomorrow'} className={way === 'tomorrow' ? 'on' : ''} onClick={() => setWay('tomorrow')}>내일로</button>
       </div>
+      {!(date in s.settings.restDays) && <RestPreview s={s} date={date} way={way} today={today} />}
       <button className="primary" onClick={() => actions.setRestDay(date, way)}>쉬는 날로 정하기</button>
       {days.length > 0 && (
         <div className="menu">

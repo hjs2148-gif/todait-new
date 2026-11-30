@@ -294,8 +294,16 @@ export function todayReviews(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exa
 }
 
 /** 앞으로 n일 동안 날마다 복습할 단원 수 (오늘 넘친 것은 내일에 더한다) */
-export function upcomingReviews(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exams'>, today: string, n = 7): { date: string; count: number }[] {
+export function upcomingReviews(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exams'> & { retries?: Retry[] }, today: string, n = 7): { date: string; count: number }[] {
   const days = Array.from({ length: n }, (_, i) => ({ date: addDays(today, i + 1), count: 0 }))
+  // 다시 풀기 (단원 떠올리기를 꺼도 나온다)
+  for (const r of s.retries ?? []) {
+    if (!s.tasks.some((t) => t.id === r.taskId && !t.archived)) continue
+    const due = nextRetry(r, reviewExam(s, today))
+    const d = due && due > today ? days.find((x) => x.date === due) : undefined
+    if (d) d.count++
+  }
+  if (days.length) days[0].count += todayRetries({ ...s, retries: s.retries ?? [] }, today).later.length
   if (!s.settings.reviewOn) return days
   for (const t of s.tasks) {
     if (t.archived || t.roundOf) continue
@@ -311,12 +319,17 @@ export function upcomingReviews(s: Pick<State, 'tasks' | 'recs' | 'settings' | '
 }
 
 /** 달력용 날짜별 복습 단원 수: 지난날은 떠올린 단원, 오늘은 한 것 + 남은 것, 앞날은 다음 복습일이 그 날인 단원(단원마다 다음 한 번만) */
-export function reviewCounts(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exams'>, today: string, from: string, to: string): Record<string, number> {
+export function reviewCounts(s: Pick<State, 'tasks' | 'recs' | 'settings' | 'exams'> & { retries?: Retry[] }, today: string, from: string, to: string): Record<string, number> {
   const out: Record<string, number> = {}
   const add = (d: string, n = 1) => { if (d >= from && d <= to) out[d] = (out[d] ?? 0) + n }
   for (const t of s.tasks) for (const c of reviewParts(t)) for (const r of c.recalls ?? []) if (r.d < today) add(r.d)
-  if (!s.settings.reviewOn) return out
+  for (const r of s.retries ?? []) for (const x of r.tries) if (x.d < today) add(x.d)
   const tr = todayReviews(s, today)
+  add(today, tr.retry.doneToday + tr.retry.list.length)
+  if (!s.settings.reviewOn) {
+    for (const u of upcomingReviews(s, today, Math.max(0, diffDays(today, to)))) if (u.count) add(u.date, u.count)
+    return out
+  }
   add(today, tr.doneToday + tr.list.length)
   for (const u of upcomingReviews(s, today, Math.max(0, diffDays(today, to)))) if (u.count) add(u.date, u.count)
   return out
